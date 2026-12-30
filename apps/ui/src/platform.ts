@@ -4,7 +4,7 @@
 // Not in TypeScript's DOM types.
 declare global {
   interface Window {
-    /** Present inside the Looptone desktop and Android apps. */
+    /** Present inside the RUNXERA Music desktop and Android apps. */
     __TAURI_INTERNALS__?: { invoke: (command: string, args?: object) => Promise<unknown> };
   }
 }
@@ -21,11 +21,11 @@ export const inAndroidApp = inApp && /Android/i.test(navigator.userAgent);
 /** Inside the desktop app, where the mini player is a window of its own that the app opens. */
 export const inDesktopApp = inApp && !inAndroidApp;
 
-/** The newer Looptone the desktop app installs when it closes, or null when there is none. */
+/** The newer RUNXERA Music the desktop app installs when it closes, or null when there is none. */
 export async function readyUpdate(): Promise<string | null> {
   if (!inDesktopApp) return null;
   return ((await window.__TAURI_INTERNALS__?.invoke("ready_update")) as string | null) ?? null;
 }
 
-/** Install that newer Looptone now, and open it. */
+/** Install that newer RUNXERA Music now, and open it. */
 export const restartToUpdate = () => window.__TAURI_INTERNALS__?.invoke("restart_to_update");

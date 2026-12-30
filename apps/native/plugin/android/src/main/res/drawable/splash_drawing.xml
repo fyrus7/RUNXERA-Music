@@ -1,30 +1,8 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The logo drawn like handwriting, once the window has mostly opened. As long as
-     windowSplashScreenAnimationDuration says (values-v31/splash.xml), and shorter than the app
-     takes to start, so that nobody waits for it. -->
-<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:drawable="@drawable/splash_logo">
-    <target android:name="loop">
-        <aapt:attr name="android:animation">
-            <objectAnimator
-                android:duration="620"
-                android:interpolator="@android:interpolator/linear">
-                <propertyValuesHolder
-                    android:propertyName="trimPathEnd"
-                    android:valueType="floatType">
-                    <keyframe
-                        android:fraction="0"
-                        android:value="0" />
-                    <keyframe
-                        android:fraction="0.2"
-                        android:value="0" />
-                    <keyframe
-                        android:fraction="1"
-                        android:interpolator="@android:interpolator/accelerate_decelerate"
-                        android:value="1" />
-                </propertyValuesHolder>
-            </objectAnimator>
-        </aapt:attr>
-    </target>
-</animated-vector>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp" android:height="288dp"
+    android:viewportWidth="120" android:viewportHeight="120">
+    <group android:translateX="6" android:translateY="10">
+        <path android:fillColor="#FFFFFF" android:pathData="M24 30H46C59 30 64 36 64 45C64 52 60 57 53 59L70 76H54L30 51H46C51 51 53 49 53 45C53 42 51 40 46 40H24Z" />
+        <path android:fillColor="#FF4E6B" android:pathData="M69 33H73V51H69Z M77 27H81V57H77Z M85 36H89V48H85Z" />
+    </group>
+</vector>

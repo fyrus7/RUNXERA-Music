@@ -106,3 +106,14 @@
     letter-spacing: -0.02em;
   }
 }
+
+.garmin-choice {
+  cursor: pointer;
+  min-height: 48px;
+}
+.garmin-choice input {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  accent-color: var(--pink);
+}

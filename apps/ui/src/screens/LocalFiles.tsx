@@ -19,7 +19,7 @@ import type { Notify, Player } from "../player/usePlayer";
 const NAME = LIST_NAME.local;
 /** How often the screen asks how a running scan goes. */
 const POLL_MS = 1000;
-const OFFLINE = "Check that the Looptone server is running.";
+const OFFLINE = "Check that the RUNXERA Music server is running.";
 
 type Props = { player: Player; nowPlaying: CurrentSong | null; notify: Notify };
 
@@ -131,7 +131,7 @@ export function LocalFilesScreen({ player, nowPlaying, notify }: Props) {
         <div className="status">
           <p className="status-title">No songs in these folders</p>
           <p className="muted">
-            Looptone looks for MP3, M4A, AAC, FLAC, OGG, Opus and WAV files, in subfolders too.
+            RUNXERA Music looks for MP3, M4A, AAC, FLAC, OGG, Opus and WAV files, in subfolders too.
           </p>
         </div>
       )}
@@ -143,7 +143,7 @@ type FoldersProps = { local: LocalLibrary; onChange: (local: LocalLibrary) => vo
 
 /**
  * The music folders setting. The server reads the folders, so the user types a path on the computer
- * that runs Looptone; the desktop app will offer a folder picker instead.
+ * that runs RUNXERA Music; the desktop app will offer a folder picker instead.
  */
 function Folders({ local, onChange }: FoldersProps) {
   const [draft, setDraft] = useState("");
@@ -234,8 +234,8 @@ function Folders({ local, onChange }: FoldersProps) {
           </button>
         </div>
         <p id={hint} className="hint">
-          Type the full path of a folder on the computer that runs Looptone, such as
-          C:\Users\you\Music or /home/you/Music. Looptone plays the songs in it and in its
+          Type the full path of a folder on the computer that runs RUNXERA Music, such as
+          C:\Users\you\Music or /home/you/Music. RUNXERA Music plays the songs in it and in its
           subfolders.
         </p>
         {problem && (

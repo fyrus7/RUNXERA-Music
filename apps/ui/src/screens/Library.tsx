@@ -79,7 +79,7 @@ export function LibraryScreen({ player, notify }: Props) {
         tracks = (await getPlaylist(shelf.playlist.id))?.tracks.map((t) => t.track) ?? [];
       } catch {
         notify(
-          `Couldn't play ${shelf.playlist.name}. Check that the Looptone server is running.`,
+          `Couldn't play ${shelf.playlist.name}. Check that the RUNXERA Music server is running.`,
           "error",
         );
         return;

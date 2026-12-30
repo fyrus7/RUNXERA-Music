@@ -4,7 +4,7 @@ import type { Notify } from "../player/usePlayer";
 import { LIST_NAME } from "./arrange";
 import type { Writes } from "./writes";
 
-const OFFLINE = "Check that the Looptone server is running.";
+const OFFLINE = "Check that the RUNXERA Music server is running.";
 const CHANGED = "The list changed, so it was loaded again.";
 
 type Options = {

@@ -26,7 +26,7 @@ const songs = (n: number) => `${n} ${n === 1 ? "song" : "songs"}`;
 /** Settings › Karaoke: what removes vocals, and the songs made without them. */
 export function KaraokeSettings() {
   const { setup, unsupported, remover } = useKaraoke();
-  const problem = setup ? unsupported : "Couldn't reach the Looptone server.";
+  const problem = setup ? unsupported : "Couldn't reach the RUNXERA Music server.";
   // The one chosen takes over from the other once it is here.
   const used = [remover, ...REMOVERS].find((r) => setup?.[r].model.state === "ready");
   return (

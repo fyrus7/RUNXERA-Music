@@ -43,7 +43,7 @@ pub fn config(app: &AppHandle) -> Result<Config, String> {
     let kotlin = app.state::<ServerPlugin>().0.clone();
     let folders: Folders = kotlin
         .run_mobile_plugin("folders", ())
-        .map_err(|e| format!("Looptone can't unpack its files: {e}"))?;
+        .map_err(|e| format!("RUNXERA Music can't unpack its files: {e}"))?;
     // Unpacking and updating yt-dlp takes seconds, and most songs play without it.
     let yt_dlp = async_runtime::spawn(async move {
         let found: YtDlp = kotlin

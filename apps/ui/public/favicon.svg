@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
-  <title>Looptone</title>
-  <rect width="100" height="100" rx="23" fill="#0F0C0C"/>
-  <path d="M24 74 C 42 70, 64 52, 66 34 C 67.5 21, 56 16, 50 25 C 43 36, 42 62, 52 74 C 58 81, 68 80, 76 72" fill="none" stroke="#FF4E6B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="3 0 100 100"><title>RUNXERA Music</title><rect x="-20" y="-20" width="150" height="150" fill="#0f0c0c"/><path fill="#ffffff" d="M24 30H46C59 30 64 36 64 45C64 52 60 57 53 59L70 76H54L30 51H46C51 51 53 49 53 45C53 42 51 40 46 40H24Z"/><path fill="#ff4e6b" d="M69 33H73V51H69Z M77 27H81V57H77Z M85 36H89V48H85Z"/></svg>

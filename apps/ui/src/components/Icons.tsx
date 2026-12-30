@@ -336,19 +336,15 @@ export const SortIcon = () => (
 export function Logo() {
   return (
     <span className="logo">
-      {/* The app icon, as in public/favicon.svg: a handwritten "l", which is a loop. */}
-      <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true">
-        <rect width="100" height="100" rx="23" fill="#0F0C0C" />
-        <path
-          d="M24 74 C 42 70, 64 52, 66 34 C 67.5 21, 56 16, 50 25 C 43 36, 42 62, 52 74 C 58 81, 68 80, 76 72"
-          fill="none"
-          stroke="#FF4E6B"
-          strokeWidth="9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      Looptone
+      <img src="/runxera.webp" alt="RUNXERA" width="120" height="27" />
+      <span>Music</span>
     </span>
   );
 }
+
+export const WatchIcon = () => (
+  <Stroke>
+    <rect x="5" y="5" width="14" height="14" rx="5" />
+    <path d="M8 5l1-3h6l1 3M8 19l1 3h6l1-3M12 9v3l2 1" />
+  </Stroke>
+);

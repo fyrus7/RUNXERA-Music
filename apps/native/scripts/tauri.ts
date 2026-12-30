@@ -61,12 +61,23 @@ function buildAndroid(): void {
   cpSync(join(root, "apps/ui/dist"), join(assets, "ui"), { recursive: true });
 
   // On a phone the UI ships as those assets, not as the desktop app's resource.
-  const config = JSON.stringify({ bundle: { resources: [] } });
+  const android = JSON.parse(
+    readFileSync(join(appDir, "src-tauri/tauri.android.conf.json"), "utf8"),
+  );
+  const config = JSON.stringify({ ...android, bundle: { resources: [] } });
   // Tauri's Android project is made on each machine (it holds this machine's paths). Looptone's
   // Android code is a plugin Tauri adds by itself (plugin/), except one app setting a plugin can't
   // make: youtubedl-android runs Python and QuickJS as programs from the native library folder,
   // so the app's libraries must be unpacked on install.
   const gen = join(appDir, "src-tauri/gen/android");
+  if (
+    existsSync(join(gen, "app/build.gradle.kts")) &&
+    !readFileSync(join(gen, "app/build.gradle.kts"), "utf8").includes(android.identifier)
+  ) {
+    throw new Error(
+      "Old Android project detected. Back up and move apps/native/src-tauri/gen/android before building again.",
+    );
+  }
   if (!existsSync(gen))
     tauri("android", "init", "--ci", "--skip-targets-install", "--config", config);
   // Looptone's app icon (src-tauri/icons/android) in place of the Tauri icon init puts there.
@@ -93,15 +104,18 @@ function buildAndroid(): void {
   );
 }
 
-/** Tauri names the APK app-universal-release.apk: call it Looptone-<version>.apk instead. */
+/** Tauri names the APK app-universal-release.apk: call it RUNXERA-Music-<version>.apk instead. */
 function nameApk(dir: string): void {
-  const { version } = JSON.parse(readFileSync(join(appDir, "src-tauri/tauri.conf.json"), "utf8"));
-  for (const file of readdirSync(dir)) if (file.startsWith("Looptone-")) rmSync(join(dir, file));
+  const { version } = JSON.parse(
+    readFileSync(join(appDir, "src-tauri/tauri.android.conf.json"), "utf8"),
+  );
+  for (const file of readdirSync(dir))
+    if (file.startsWith("RUNXERA-Music-")) rmSync(join(dir, file));
   for (const file of readdirSync(dir)) {
     // Keeps "-unsigned" when a release build had no signing key.
     const name = file
-      .replace(/^app-universal-release/, `Looptone-${version}`)
-      .replace(/^app-universal-debug/, `Looptone-${version}-debug`);
+      .replace(/^app-universal-release/, `RUNXERA-Music-${version}`)
+      .replace(/^app-universal-debug/, `RUNXERA-Music-${version}-debug`);
     if (name === file || !file.endsWith(".apk")) continue;
     renameSync(join(dir, file), join(dir, name));
     console.log(`APK: ${join(dir, name)}`);

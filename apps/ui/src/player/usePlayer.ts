@@ -53,7 +53,7 @@ export type RadioSource =
   | { from: "song"; track: Track }
   | { from: RadioFrom; id: string; name: string };
 
-const SERVER_DOWN = "Check that the Looptone server is running.";
+const SERVER_DOWN = "Check that the RUNXERA Music server is running.";
 
 export type Player = {
   state: PlayerState;

@@ -44,7 +44,7 @@ export function opusHead(channels: number, preSkip: number, inputRate: number): 
 }
 
 function opusTags(): Uint8Array {
-  const vendor = new TextEncoder().encode("Looptone");
+  const vendor = new TextEncoder().encode("RUNXERA Music");
   const tags = new Uint8Array(8 + 4 + vendor.length + 4);
   const view = new DataView(tags.buffer);
   tags.set(new TextEncoder().encode("OpusTags"));

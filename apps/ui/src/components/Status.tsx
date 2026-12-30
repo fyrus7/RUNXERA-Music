@@ -2,13 +2,13 @@ import { youtubeUnreachable } from "../api";
 
 /** What to say when YouTube is out of reach: the library still works, and downloads still play. */
 export const NO_YOUTUBE =
-  "Looptone couldn't reach YouTube. Check your internet connection. Your library still works, and downloaded songs play offline.";
+  "RUNXERA Music couldn't reach YouTube. Check your internet connection. Your library still works, and downloaded songs play offline.";
 
 /** Why a search failed, in one line. */
 export const searchFailure = (error: unknown): string =>
   youtubeUnreachable(error)
     ? `Search needs YouTube. ${NO_YOUTUBE}`
-    : "Search isn't working. Check that the Looptone server is running.";
+    : "Search isn't working. Check that the RUNXERA Music server is running.";
 
 export function Loading() {
   return (
@@ -33,7 +33,7 @@ export function LoadError({ what, error, onRetry }: LoadErrorProps) {
       <p className="muted">
         {youtubeUnreachable(error)
           ? NO_YOUTUBE
-          : "Check that the Looptone server is running, then try again."}
+          : "Check that the RUNXERA Music server is running, then try again."}
       </p>
       <button type="button" className="ghost-btn" onClick={onRetry}>
         Try again

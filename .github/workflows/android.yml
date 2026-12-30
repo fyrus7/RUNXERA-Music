@@ -76,6 +76,6 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: looptone-android
+          name: RUNXERA-Music-Android
           path: apps/native/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error

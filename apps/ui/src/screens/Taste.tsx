@@ -72,7 +72,7 @@ function TastePicker({ initial, saveLabel, leaveLabel, onLeave, onSaved, notify 
       await putTaste(picks);
     } catch {
       setSaving(false);
-      notify("Couldn't save your picks. Check that the Looptone server is running.", "error");
+      notify("Couldn't save your picks. Check that the RUNXERA Music server is running.", "error");
       return;
     }
     client.setQueryData(queries.taste().queryKey, picks);

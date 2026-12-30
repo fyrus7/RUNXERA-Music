@@ -74,7 +74,7 @@ export const queries = {
   /** Changes only when the owner saves new picks, which updates this cache itself. */
   taste: () => queryOptions({ queryKey: ["taste"], queryFn: getTaste, staleTime: Infinity }),
   about: () => queryOptions({ queryKey: ["about"], queryFn: getAbout, staleTime: Infinity }),
-  /** The newer Looptone that installs when the desktop app closes: it may have come just now. */
+  /** The newer RUNXERA Music that installs when the desktop app closes: it may have come just now. */
   appUpdate: () => queryOptions({ queryKey: ["app-update"], queryFn: readyUpdate, ...LIVE }),
   /** Asked again on each visit to About: an update may have happened outside the app. */
   ytDlp: () => queryOptions({ queryKey: ["yt-dlp"], queryFn: getYtDlpStatus, ...LIVE }),

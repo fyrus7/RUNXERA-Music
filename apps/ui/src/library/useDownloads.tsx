@@ -23,7 +23,7 @@ import { createWrites } from "./writes";
  */
 const POLL_MS = 1000;
 
-const OFFLINE = "Check that the Looptone server is running.";
+const OFFLINE = "Check that the RUNXERA Music server is running.";
 
 export type Downloads = {
   /** The songs on their way, the latest request on top, then the saved ones in the user's order. */

@@ -74,7 +74,7 @@ export function MiniWindow() {
 
   const title = state.track?.title;
   useEffect(() => {
-    document.title = title ? `${title} · Looptone` : "Looptone";
+    document.title = title ? `${title} · RUNXERA Music` : "RUNXERA Music";
   }, [title]);
 
   return (

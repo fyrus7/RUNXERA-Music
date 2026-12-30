@@ -47,7 +47,7 @@ import {
 } from "./state";
 import { createWrites } from "./writes";
 
-const OFFLINE = "Check that the Looptone server is running.";
+const OFFLINE = "Check that the RUNXERA Music server is running.";
 /** The line that new playlists wait in: they have no id yet. */
 const NEW_PLAYLIST = "playlist:new";
 

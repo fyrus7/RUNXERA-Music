@@ -54,7 +54,7 @@ export function LyricsPanel({ trackId, positionMs, onSeek }: Props) {
     case "none":
       return (
         <Message icon={<NoLyricsIcon />} title={NO_WORDS.none}>
-          Looptone checks again the next time you play it.
+          RUNXERA Music checks again the next time you play it.
         </Message>
       );
     case "offline":

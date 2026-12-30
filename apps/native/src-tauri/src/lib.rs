@@ -41,6 +41,10 @@ pub fn run() {
     let builder = builder.plugin(plugin());
     builder
         .setup(|app| {
+            // Keep Android WebView storage on a stable origin distinct from upstream Looptone.
+            #[cfg(target_os = "android")]
+            let port = 4518_u16;
+            #[cfg(not(target_os = "android"))]
             let port = std::env::var("LOOPTONE_PORT")
                 .ok()
                 .and_then(|p| p.parse().ok())
@@ -144,7 +148,7 @@ async fn open_mini_player(app: AppHandle, server: State<'_, Server>) -> Result<(
 fn start_server(app: &AppHandle, port: u16) -> Result<Url, String> {
     let listener = looptone_server::listen(port).map_err(|_| {
         format!(
-            "Port {port} is already in use, so Looptone can't start its server.\n\n\
+            "Port {port} is already in use, so RUNXERA Music can't start its server.\n\n\
              Close the program that uses it (a Looptone server run from source?) \
              or set LOOPTONE_PORT to another port."
         )
@@ -157,7 +161,7 @@ fn start_server(app: &AppHandle, port: u16) -> Result<Url, String> {
         page.query_pairs_mut().append_pair("token", token);
     }
     let server = async_runtime::block_on(looptone_server::Server::open(listener, config))
-        .map_err(|e| format!("The Looptone server can't start: {}", e.message()))?;
+        .map_err(|e| format!("The RUNXERA Music server can't start: {}", e.message()))?;
     async_runtime::spawn(async {
         if let Err(e) = server.run().await {
             eprintln!("The Looptone server stopped: {}", e.message());
@@ -217,7 +221,7 @@ fn print_to(log: File) {
 /// Its script ends the phone's splash screen, as the UI does (apps/ui/src/player/androidMedia.ts).
 fn error_page(message: &str) -> Url {
     let html = format!(
-        "<!doctype html><meta charset=utf-8><title>Looptone</title>\
+        "<!doctype html><meta charset=utf-8><title>RUNXERA Music</title>\
          <body style=\"margin:0;height:100vh;display:grid;place-items:center;background:#000;\
          color:#bbb;font:15px system-ui,sans-serif\"><p style=\"max-width:36em;padding:0 2em;\
          line-height:1.5;white-space:pre-wrap\">{}</p>\

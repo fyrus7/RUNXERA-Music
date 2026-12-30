@@ -50,7 +50,7 @@ export function useMiniPlayer(notify: Notify): {
     }
     window.documentPictureInPicture?.requestWindow(PIP_SIZE).then(
       (opened) => {
-        opened.document.title = "Looptone";
+        opened.document.title = "RUNXERA Music";
         copyStyles(document, opened.document);
         opened.addEventListener("pagehide", () => setPip(null), { once: true });
         setPip(opened);

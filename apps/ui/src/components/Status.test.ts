@@ -9,6 +9,10 @@ test("a search the server answered with 502 says YouTube is out of reach, and wh
 });
 
 test("a search that never reached the server says to check the server", () => {
-  expect(searchFailure(new TypeError("Failed to fetch"))).toContain("Looptone server is running");
-  expect(searchFailure(new HttpError(500, "/api/search"))).toContain("Looptone server is running");
+  expect(searchFailure(new TypeError("Failed to fetch"))).toContain(
+    "RUNXERA Music server is running",
+  );
+  expect(searchFailure(new HttpError(500, "/api/search"))).toContain(
+    "RUNXERA Music server is running",
+  );
 });

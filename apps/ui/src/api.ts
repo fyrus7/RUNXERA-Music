@@ -59,7 +59,7 @@ export class HttpError extends Error {
 }
 
 /**
- * The Looptone server answered a catalog request, but could not get it from YouTube: most likely no
+ * The RUNXERA Music server answered a catalog request, but could not get it from YouTube: most likely no
  * internet connection. A request that never reached the server throws a TypeError instead.
  */
 export const youtubeUnreachable = (error: unknown): boolean =>
@@ -265,7 +265,7 @@ export const getDownloads = () => get<Download[]>("/api/downloads");
 export const postDownloads = (request: NewDownloads) =>
   send<Download[]>("POST", "/api/downloads", request);
 export const deleteDownload = (id: TrackId) => send<void>("DELETE", `/api/downloads/${id}`);
-/** Open the file manager at a song's file on the computer that runs Looptone. */
+/** Open the file manager at a song's file on the computer that runs RUNXERA Music. */
 export const revealFile = (id: TrackId) => send<void>("POST", `/api/files/${id}/reveal`, {});
 
 export const getLocal = () => get<LocalLibrary>("/api/local");

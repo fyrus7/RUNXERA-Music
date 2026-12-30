@@ -2,7 +2,7 @@ import type { Track } from "@looptone/core";
 import { useQuery } from "@tanstack/react-query";
 import { AlbumCard } from "../components/AlbumCard";
 import { ArtistRow } from "../components/ArtistRow";
-import { SearchIcon } from "../components/Icons";
+import { Logo, SearchIcon } from "../components/Icons";
 import { ResumeCard } from "../components/ResumeCard";
 import { LoadError, Loading } from "../components/Status";
 import { TrackTile } from "../components/TrackTile";
@@ -37,6 +37,9 @@ export function HomeScreen({ player, nowPlaying, onPlay, onNavigate, onOpenSearc
 
   return (
     <>
+      <div className="phone-brand">
+        <Logo />
+      </div>
       <button
         type="button"
         className="search-link"

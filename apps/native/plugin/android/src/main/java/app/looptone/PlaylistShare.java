@@ -58,7 +58,7 @@ final class PlaylistShare {
                 try { encoder.encode(source,target); }
                 catch (InterruptedException e) { throw e; }
                 catch (Exception e) {
-                    throw new IOException("Cannot convert "+type+" · "+title+" ("+e.getMessage()+"). Check free space or deselect this track.");
+                    throw new IOException("Cannot convert "+type+" · "+title+" ("+e.getMessage()+").");
                 }
                 source=target;
                 type="mp3";

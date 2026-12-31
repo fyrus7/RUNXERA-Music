@@ -17,12 +17,48 @@ public final class NetworkProbe {
     private long deadline;
     private Socket client;
     private int count;
-    static String share(String ip, File dir, String selection) {
-        try {
-            PlaylistShare batch = new PlaylistShare(dir,selection);
-            if (!batch.files.isEmpty()) return INSTANCE.run("start",ip,batch);
-        } catch (Exception ignored) {}
-        return "{\"error\":\"No compatible files. Select completed MP3 or M4A downloads. WebM is skipped.\"}";
+    private Thread worker;
+    private String preparing, problem;
+    private PlaylistShare current;
+    static String share(String ip, File dir, String selection, File cacheDir, PlaylistShare.Encoder encoder) {
+        return INSTANCE.prepare(ip,dir,selection,new File(cacheDir,"rx-audio-export"),encoder);
+    }
+    private synchronized String prepare(String ip,File dir,String selection,File cache,PlaylistShare.Encoder encoder) {
+        stop();
+        preparing="Checking downloaded files…";
+        worker=new Thread(() -> {
+            PlaylistShare batch=new PlaylistShare();
+            boolean published=false;
+            try {
+                if (!cache.isDirectory() && !cache.mkdirs()) throw new IOException("Cache unavailable");
+                File[] stale=cache.listFiles();
+                if (stale!=null) for (File f : stale) {
+                    if (f.getName().matches("[a-f0-9-]{36}[.]m4a") && f.lastModified()<System.currentTimeMillis()-3600000L) f.delete();
+                }
+                batch.prepare(dir,selection,cache,encoder,message -> {
+                    synchronized(this) { if(worker==Thread.currentThread()) preparing=message; }
+                });
+                synchronized(this) {
+                    if (worker!=Thread.currentThread()) return;
+                    if (!interfaces().containsKey(ip)) throw new IOException("Network changed. Refresh and select the phone address.");
+                    begin(InetAddress.getByName(ip),900,batch);
+                    current=batch;
+                    published=true;
+                    worker=null;
+                    preparing=null;
+                }
+            } catch (Exception ex) {
+                synchronized(this) {
+                    if (worker==Thread.currentThread()) {
+                        problem=ex instanceof IOException && ex.getMessage()!=null ? ex.getMessage() : "Preparation failed. Check downloads and try again.";
+                        worker=null;
+                        preparing=null;
+                    }
+                }
+            } finally { if (!published) batch.clear(); }
+        },"runxera-export");
+        worker.start();
+        return run("status","");
     }
     private volatile int replies;
     private volatile int transfers;
@@ -69,6 +105,9 @@ public final class NetworkProbe {
                 options.put(new JSONObject().put("ip", item.getKey()).put("name",item.getValue()));
             }
             JSONObject status = new JSONObject().put("options", options);
+            if (preparing!=null) status.put("preparing",preparing);
+            if (problem!=null) { status.put("error",problem); problem=null; }
+            if (current!=null) status.put("summary",current.summary);
             if (listener != null) {
                 status.put("count",count).put("ip",address).put("code",code).put("replies",replies).put("transfers", transfers)
                     .put("seconds",Math.max(0,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())));
@@ -81,6 +120,12 @@ public final class NetworkProbe {
     }
 
     synchronized void stop() {
+        if (worker!=null) worker.interrupt();
+        worker=null;
+        preparing=null;
+        problem=null;
+        if (current!=null) current.clear();
+        current=null;
         if (listener != null) try { listener.close(); } catch(IOException ignored) {}
         if (client != null) try { client.close(); } catch(IOException ignored) {}
         client = null;
@@ -125,6 +170,7 @@ public final class NetworkProbe {
                 }
             } finally {
                 timer.cancel();
+                synchronized(this) { if(listener==server) stop(); }
                 try { server.close(); } catch(IOException ignored) {}
             }
         }, "runxera-probe").start();

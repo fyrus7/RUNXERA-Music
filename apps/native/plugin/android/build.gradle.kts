@@ -34,6 +34,7 @@ kotlin {
 }
 
 dependencies {
+    implementation("androidx.media3:media3-transformer:1.5.1")
     // Tauri's Android API: Plugin, Invoke, the annotations.
     implementation(project(":tauri-android"))
     // Python, yt-dlp and QuickJS for Android.

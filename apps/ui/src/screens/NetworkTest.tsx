@@ -7,6 +7,8 @@ type Result = {
   code?: string;
   replies?: number;
   count?: number;
+  preparing?: string;
+  summary?: string;
   transfers?: number;
   permission?: boolean;
   error?: string;
@@ -27,11 +29,12 @@ export function NetworkTest({ tracks }: { tracks: { id: string; title?: string }
   const [mode, setMode] = useState("Wi-Fi");
   const [ip, setIp] = useState("");
   const active = state.ip;
+  const polling = Boolean(active || state.preparing);
   useEffect(() => {
-    if (!active) return;
+    if (!polling) return;
     const timer = window.setInterval(() => setState(read()), 2000);
     return () => window.clearInterval(timer);
-  }, [active]);
+  }, [polling]);
   useEffect(
     () => () => {
       read("stop");
@@ -43,13 +46,24 @@ export function NetworkTest({ tracks }: { tracks: { id: string; title?: string }
   return (
     <section className="sound-section rx-test">
       <h3 className="sound-label">FR265 · Offline audio</h3>
-      {active ? (
+      {state.preparing ? (
+        <>
+          <p className="hint" role="status">
+            {state.preparing}
+          </p>
+          <p className="hint">Keep this screen open. The PIN appears when the files are ready.</p>
+          <button type="button" className="rx-start" onClick={() => setState(read("stop"))}>
+            Cancel preparation
+          </button>
+        </>
+      ) : active ? (
         <>
           <p className="hint">
             {state.count
               ? `Sync playlist → enter IP and PIN. Keep this screen open for ${state.count} track(s).`
               : "On the watch, select RUNXERA Music → Download test. Enter this IP and keep this screen open."}
           </p>
+          {state.summary && <p className="hint">{state.summary}</p>}
           <strong className="rx-ip">{active}</strong>
           <div className="rx-score">
             <span>
@@ -102,9 +116,8 @@ export function NetworkTest({ tracks }: { tracks: { id: string; title?: string }
               Allow local network
             </button>
           )}
-          {state.error ? (
-            <p role="alert">{state.error}</p>
-          ) : list.length ? (
+          {state.error ? <p role="alert">{state.error}</p> : null}
+          {list.length ? (
             <select
               aria-label="Phone address"
               value={chosen}
@@ -123,10 +136,10 @@ export function NetworkTest({ tracks }: { tracks: { id: string; title?: string }
             <p className="hint">No local IPv4 address found.</p>
           )}
           <p className="hint">
-            Selected downloads (up to 500 checked): {tracks.length}. Share the first 5 compatible
-            MP3 or M4A files as one queue. WebM and streams are skipped. Use only audio you have
-            permission to copy. The PIN expires in 15 minutes. Use a trusted network because HTTP is
-            unencrypted.
+            Completed downloads selected: {tracks.length} (up to 500 checked). Share up to 5 as one
+            queue. MP3 and M4A are sent directly. WebM, Opus and Ogg are converted locally to
+            temporary M4A files. Originals stay on your phone. Use only audio you have permission to
+            copy. The PIN expires in 15 minutes. Use a trusted network because HTTP is unencrypted.
           </p>
           <button
             className="rx-start"

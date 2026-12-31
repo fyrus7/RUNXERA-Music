@@ -13,25 +13,64 @@ final class PlaylistShare {
     private InetAddress owner;
     private int failures;
 
+    interface Encoder { void encode(File input,File output) throws Exception; }
+    interface Progress { void update(String message); }
+    final List<File> temporary=new ArrayList<>();
+    private final List<String> extensions=new ArrayList<>();
+    String summary;
+    void clear() {
+        for (File file : temporary) file.delete();
+    }
     PlaylistShare(File dir, String selection) throws Exception {
-        if (selection.length() > 100000) throw new IOException();
-        JSONArray tracks = new JSONArray(selection);
-        Set<String> seen = new HashSet<>();
-        File root = dir.getCanonicalFile();
+        prepare(dir,selection,null,null,null);
+    }
+    PlaylistShare() {}
+
+    void prepare(File dir, String selection, File cache, Encoder encoder, Progress progress) throws Exception {
+        if (selection.length()>250000) throw new IOException("Selection too large");
+        JSONArray tracks=new JSONArray(selection);
+        Set<String> seen=new HashSet<>();
+        File root=dir.getCanonicalFile();
+        int converted=0,missing=0,invalid=0;
         for (int i=0; i<tracks.length() && files.size()<5; i++) {
-            JSONObject track = tracks.getJSONObject(i);
-            String id = track.getString("id");
-            if (!id.matches("[a-zA-Z0-9_-]{11}") || !seen.add(id)) continue;
-            for (String ext : new String[]{"mp3","m4a"}) {
-                File file = new File(root,id+"."+ext);
-                if (!file.isFile() || !file.getCanonicalFile().equals(file) || file.length()==0) continue;
-                String title = track.optString("title","Track");
-                int end = title.offsetByCodePoints(0,Math.min(36,title.codePointCount(0,title.length())));
-                songs.put(new JSONObject().put("t",title.substring(0,end)).put("f",ext));
-                files.add(file);
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+            JSONObject track=tracks.getJSONObject(i);
+            String id=track.getString("id");
+            if (!seen.add(id)) continue;
+            if (!id.matches("[a-zA-Z0-9_-]{11}")) { invalid++; continue; }
+            File source=null;
+            String type="";
+            for (String ext : new String[]{"mp3","m4a","webm","opus","ogg"}) {
+                File candidate=new File(root,id+"."+ext);
+                if (!candidate.isFile() || !candidate.getCanonicalFile().equals(candidate) || candidate.length()==0) continue;
+                source=candidate;
+                type=ext;
                 break;
             }
+            if (source==null) { missing++; continue; }
+            String title=track.optString("title","Track");
+            int end=title.offsetByCodePoints(0,Math.min(36,title.codePointCount(0,title.length())));
+            title=title.substring(0,end);
+            if (!type.equals("mp3") && !type.equals("m4a")) {
+                if (encoder==null) continue;
+                progress.update("Converting "+type+" to M4A · "+(files.size()+1)+" of "+Math.min(5,tracks.length())+" · "+title);
+                File target=new File(cache,UUID.randomUUID().toString()+".m4a");
+                temporary.add(target);
+                try { encoder.encode(source,target); }
+                catch (InterruptedException e) { throw e; }
+                catch (Exception e) {
+                    throw new IOException("Cannot convert "+type+" · "+title+" ("+e.getMessage()+"). Check free space or deselect this track.");
+                }
+                source=target;
+                type="m4a";
+                converted++;
+            }
+            songs.put(new JSONObject().put("t",title).put("f",type));
+            extensions.add(type);
+            files.add(source);
         }
+        summary="Ready "+files.size()+" · Converted "+converted+" · Missing or unsupported "+missing+" · Invalid IDs "+invalid;
+        if (files.isEmpty()) throw new IOException("No shareable tracks. "+summary);
     }
 
     boolean serve(Socket socket, ServerSocket server, String request, String pin, long end) throws IOException {
@@ -48,7 +87,7 @@ final class PlaylistShare {
         File selected = null;
         for (int i=0;i<files.size();i++) {
             File f = files.get(i);
-            if (path.equals(i+f.getName().substring(11))) selected=f;
+            if (path.equals(i+"."+extensions.get(i))) selected=f;
         }
         if (!listing && selected==null) return false;
         owner=socket.getInetAddress();

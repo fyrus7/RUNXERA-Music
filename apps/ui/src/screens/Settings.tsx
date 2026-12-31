@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { InfoIcon, KaraokeIcon, SettingsIcon, SoundIcon, WatchIcon } from "../components/Icons";
 import { KaraokeSettings } from "../components/KaraokeSettings";
 import { SoundSettings } from "../components/SoundSettings";
+import { inAndroidApp } from "../platform";
 import type { Player } from "../player/usePlayer";
 import { type SettingsSection, useNavigation } from "../route";
 import { loadTheme, saveTheme, type Theme } from "../storage";
@@ -55,6 +56,22 @@ export function SettingsScreen({ section, player }: Props) {
             {s.name}
           </button>
         ))}
+        {inAndroidApp && window.LooptoneAndroid?.exitApp && (
+          <button
+            type="button"
+            className="nav settings-nav rx-exit"
+            onClick={() => {
+              player.audio.stop();
+              window.LooptoneAndroid?.probe?.("stop", "");
+              window.LooptoneAndroid?.exitApp?.();
+            }}
+          >
+            <svg className="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M12 2v10M6 5.8a9 9 0 1 0 12 0" />
+            </svg>
+            Exit
+          </button>
+        )}
       </nav>
       <section className="settings-pane" aria-labelledby="settings-section-title">
         <h2 id="settings-section-title" className="settings-title">

@@ -14,12 +14,13 @@ import java.io.File
 
 @TauriPlugin
 class ServerPlugin(activity: Activity) : Plugin(activity) {
+    private val hostActivity = activity
     private val context: Context = activity.applicationContext
 
     /** The webview exists, before its first page: let the pages reach the media controls. */
     override fun load(webView: WebView) {
         super.load(webView)
-        MediaBridge.attach(webView)
+        MediaBridge.attach(webView, hostActivity)
         Splash.cover(webView)
     }
 

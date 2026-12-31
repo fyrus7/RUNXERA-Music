@@ -11,6 +11,7 @@ declare global {
   interface Window {
     /** Present inside the Android app. */
     LooptoneAndroid?: {
+      exitApp?: () => void;
       probe?: (action: string, ip: string) => string;
       shown: () => void;
       update: (json: string) => void;

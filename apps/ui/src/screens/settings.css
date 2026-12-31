@@ -173,3 +173,9 @@
   letter-spacing: 2px;
   font-size: 18px;
 }
+
+.settings-list .settings-nav.rx-exit {
+  color: var(--danger);
+  margin-top: 12px;
+  min-height: 48px;
+}

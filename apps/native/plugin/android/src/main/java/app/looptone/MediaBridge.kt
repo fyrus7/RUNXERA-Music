@@ -4,7 +4,10 @@
 // The page also says when it shows, which ends the splash screen (Splash.kt).
 package app.looptone
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import java.lang.ref.WeakReference
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
@@ -17,10 +20,10 @@ object MediaBridge {
     private var context: Context? = null
 
     /** Called once the app's webview exists: from then on its pages can reach Android. */
-    fun attach(view: WebView) {
+    fun attach(view: WebView, activity: Activity) {
         webView = view
         context = view.context.applicationContext
-        view.addJavascriptInterface(PageSide(), "LooptoneAndroid")
+        view.addJavascriptInterface(PageSide(activity), "LooptoneAndroid")
     }
 
     /** Hand a button press to the page's player: play, pause, next or previous. */
@@ -30,7 +33,32 @@ object MediaBridge {
     }
 
     /** What the page calls. Its methods run on a background thread of the webview's. */
-    private class PageSide {
+    private class PageSide(activity: Activity) {
+        private val host = WeakReference(activity)
+        @Volatile private var exiting = false
+
+        @JavascriptInterface
+        fun exitApp() {
+            if (exiting) return
+            exiting = true
+            main.post {
+                val activity = host.get() ?: return@post
+                if (activity.isFinishing || activity.isDestroyed) return@post
+                PlaybackService.stop(activity.applicationContext)
+                try {
+                    activity.startActivity(Intent(Intent.ACTION_MAIN).apply {
+                        addCategory(Intent.CATEGORY_HOME)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    })
+                } catch (_: android.content.ActivityNotFoundException) {
+                    activity.moveTaskToBack(true)
+                } catch (_: SecurityException) {
+                    activity.moveTaskToBack(true)
+                }
+                activity.finishAndRemoveTask()
+            }
+        }
+
         @JavascriptInterface
         fun probe(action: String, ip: String): String {
             val app = context ?: return """{"error":"Open the app again."}"""
@@ -57,6 +85,7 @@ object MediaBridge {
             val state = JSONObject(json)
             val context = context ?: return
             main.post {
+                if (exiting) return@post
                 if (!state.optBoolean("hasTrack")) {
                     PlaybackService.stop(context)
                     return@post

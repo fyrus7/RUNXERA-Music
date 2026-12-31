@@ -34,7 +34,7 @@ kotlin {
 }
 
 dependencies {
-    implementation("androidx.media3:media3-transformer:1.5.1")
+    implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
     // Tauri's Android API: Plugin, Invoke, the annotations.
     implementation(project(":tauri-android"))
     // Python, yt-dlp and QuickJS for Android.

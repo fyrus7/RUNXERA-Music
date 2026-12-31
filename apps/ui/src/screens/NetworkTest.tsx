@@ -137,9 +137,9 @@ export function NetworkTest({ tracks }: { tracks: { id: string; title?: string }
           )}
           <p className="hint">
             Completed downloads selected: {tracks.length} (up to 500 checked). Share up to 5 as one
-            queue. MP3 and M4A are sent directly. WebM, Opus and Ogg are converted locally to
-            temporary M4A files. Originals stay on your phone. Use only audio you have permission to
-            copy. The PIN expires in 15 minutes. Use a trusted network because HTTP is unencrypted.
+            queue. Each file is prepared locally as a temporary stereo MP3 (44.1 kHz, 128 kbps).
+            Originals stay on your phone. Use only audio you have permission to copy. The PIN
+            expires in 15 minutes. Use a trusted network because HTTP is unencrypted.
           </p>
           <button
             className="rx-start"

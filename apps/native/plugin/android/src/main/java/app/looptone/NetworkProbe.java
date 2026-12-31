@@ -33,7 +33,7 @@ public final class NetworkProbe {
                 if (!cache.isDirectory() && !cache.mkdirs()) throw new IOException("Cache unavailable");
                 File[] stale=cache.listFiles();
                 if (stale!=null) for (File f : stale) {
-                    if (f.getName().matches("[a-f0-9-]{36}[.]m4a") && f.lastModified()<System.currentTimeMillis()-3600000L) f.delete();
+                    if (f.getName().matches("[a-f0-9-]{36}[.](m4a|mp3)") && f.lastModified()<System.currentTimeMillis()-3600000L) f.delete();
                 }
                 batch.prepare(dir,selection,cache,encoder,message -> {
                     synchronized(this) { if(worker==Thread.currentThread()) preparing=message; }

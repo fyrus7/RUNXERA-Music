@@ -51,10 +51,9 @@ final class PlaylistShare {
             String title=track.optString("title","Track");
             int end=title.offsetByCodePoints(0,Math.min(36,title.codePointCount(0,title.length())));
             title=title.substring(0,end);
-            if (!type.equals("mp3") && !type.equals("m4a")) {
-                if (encoder==null) continue;
-                progress.update("Converting "+type+" to M4A · "+(files.size()+1)+" of "+Math.min(5,tracks.length())+" · "+title);
-                File target=new File(cache,UUID.randomUUID().toString()+".m4a");
+            if (encoder!=null) {
+                progress.update("Converting "+type+" to MP3 · "+(files.size()+1)+" of "+Math.min(5,tracks.length())+" · "+title);
+                File target=new File(cache,UUID.randomUUID().toString()+".mp3");
                 temporary.add(target);
                 try { encoder.encode(source,target); }
                 catch (InterruptedException e) { throw e; }
@@ -62,14 +61,14 @@ final class PlaylistShare {
                     throw new IOException("Cannot convert "+type+" · "+title+" ("+e.getMessage()+"). Check free space or deselect this track.");
                 }
                 source=target;
-                type="m4a";
+                type="mp3";
                 converted++;
-            }
+            } else if (!type.equals("mp3") && !type.equals("m4a")) { continue; }
             songs.put(new JSONObject().put("t",title).put("f",type));
             extensions.add(type);
             files.add(source);
         }
-        summary="Ready "+files.size()+" · Converted "+converted+" · Missing or unsupported "+missing+" · Invalid IDs "+invalid;
+        summary="Ready "+files.size()+" · MP3 128 kbps · Converted "+converted+" · Missing or unsupported "+missing+" · Invalid IDs "+invalid;
         if (files.isEmpty()) throw new IOException("No shareable tracks. "+summary);
     }
 

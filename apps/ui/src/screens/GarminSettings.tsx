@@ -22,13 +22,34 @@ export function GarminSettings() {
   const selected = state.playlists.filter((p) => chosen.includes(p.id));
   const { list } = useDownloads();
   const saved = new Map(
-    list.filter((d) => d.status.state === "done").map((d) => [d.track.id, d.track.title]),
+    list.filter((d) => d.status.state === "done").map((d) => [d.track.id, d.track]),
   );
-  const ids = new Set(selected.flatMap((p) => p.trackIds));
+  const playlists = selected
+    .map((p) => ({
+      name: Array.from(p.name).slice(0, 36).join(""),
+      ids: p.trackIds.filter((id) => saved.has(id)).slice(0, 500),
+    }))
+    .filter((p) => p.ids.length)
+    .slice(0, 5);
+  const ids = new Set(playlists.flatMap((p) => p.ids));
   const tracks = Array.from(ids)
     .filter((id) => saved.has(id))
     .slice(0, 500)
-    .map((id) => ({ id, title: saved.get(id)?.slice(0, 48) ?? "Track" }));
+    .map((id) => {
+      const track = saved.get(id);
+      return {
+        id,
+        title: Array.from(track?.title ?? "Track")
+          .slice(0, 48)
+          .join(""),
+        artist: Array.from(track?.artists?.map((a) => a.name).join(", ") ?? "")
+          .slice(0, 40)
+          .join(""),
+        album: Array.from(track?.album?.name ?? "")
+          .slice(0, 36)
+          .join(""),
+      };
+    });
   const change = (id: string, checked: boolean) => {
     const ids = selected.map((p) => p.id).filter((value) => value !== id);
     const next = checked ? [...ids, id] : ids;
@@ -42,7 +63,7 @@ export function GarminSettings() {
   };
   return (
     <>
-      <NetworkTest tracks={tracks} />
+      <NetworkTest tracks={tracks} playlists={playlists} />
       <section className="sound-section">
         <h3 className="sound-label">Control Phone</h3>
         <p className="hint">
@@ -53,8 +74,8 @@ export function GarminSettings() {
       <section className="sound-section">
         <h3 className="sound-label">Offline playlists · Forerunner 265</h3>
         <p className="hint">
-          Choose playlists, then tap Share playlist above. The watch replaces its offline queue only
-          after all files arrive. Changes during a transfer apply next time.
+          Choose playlists, then tap Share playlist above. The watch replaces its offline playlists
+          only after all files arrive. Changes during a transfer apply next time.
         </p>
         {state.status === "loading" && <p className="hint">Loading playlists…</p>}
         {state.status === "error" && (

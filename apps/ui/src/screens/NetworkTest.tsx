@@ -24,7 +24,13 @@ function read(action = "status", ip = ""): Result {
   }
 }
 
-export function NetworkTest({ tracks }: { tracks: { id: string; title?: string }[] }) {
+export function NetworkTest({
+  tracks,
+  playlists,
+}: {
+  tracks: { id: string; title: string; artist: string; album: string }[];
+  playlists: { name: string; ids: readonly string[] }[];
+}) {
   const [state, setState] = useState<Result>(() => read());
   const [mode, setMode] = useState("Wi-Fi");
   const [ip, setIp] = useState("");
@@ -136,16 +142,18 @@ export function NetworkTest({ tracks }: { tracks: { id: string; title?: string }
             <p className="hint">No local IPv4 address found.</p>
           )}
           <p className="hint">
-            Completed downloads selected: {tracks.length} (up to 500 checked). Share up to 5 as one
-            queue. Each file is prepared locally as a temporary stereo MP3 (44.1 kHz, 128 kbps).
-            Originals stay on your phone. Use only audio you have permission to copy. The PIN
-            expires in 15 minutes. Use a trusted network because HTTP is unencrypted.
+            Completed downloads selected: {tracks.length} (up to 500 checked). Sync the first 5
+            unique files across the first 5 selected playlists with downloads, in Library order.
+            Only playlists with included tracks appear on the watch. Each file is prepared locally
+            as a temporary stereo MP3 (44.1 kHz, 128 kbps). Originals stay on your phone. Use only
+            audio you have permission to copy. The PIN expires in 15 minutes. Use a trusted network
+            because HTTP is unencrypted.
           </p>
           <button
             className="rx-start"
             type="button"
             disabled={!chosen || !tracks.length || !!state.permission}
-            onClick={() => setState(read(`share:${JSON.stringify(tracks)}`, chosen))}
+            onClick={() => setState(read(`share:${JSON.stringify({ tracks, playlists })}`, chosen))}
           >
             Share playlist
           </button>

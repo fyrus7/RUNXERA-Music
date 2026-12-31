@@ -23,7 +23,11 @@ class RxApp extends Application.AudioContentProviderApp {
         var tracks=queue();
         if (tracks.size()>0) {
             menu.addItem(new WatchUi.MenuItem("Play offline",tracks.size().toString()+" tracks",:listen,null));
-            menu.addItem(new WatchUi.MenuItem("Track list",tracks[0][1],:titles,null));
+            var groups=playlists();
+            if (groups.size()>0) {
+                menu.addItem(new WatchUi.MenuItem("Playlists",groups.size().toString()+" saved",:lists,null));
+            }
+            menu.addItem(new WatchUi.MenuItem("All tracks",tracks[0][1],:titles,null));
         }
         menu.addItem(new WatchUi.MenuItem("Sync playlist",result instanceof String ? result : "IP + PIN",:sync,null));
         var item=loadSample();
@@ -32,7 +36,7 @@ class RxApp extends Application.AudioContentProviderApp {
             menu.addItem(new WatchUi.MenuItem("Restart at 0","Alternate player",:restart,null));
         }
         menu.addItem(new WatchUi.MenuItem("Download test","Test MP3",:download,null));
-        menu.addItem(new WatchUi.MenuItem("Diagnostics","Audio 1.3.0",:info,null));
+        menu.addItem(new WatchUi.MenuItem("Diagnostics","Audio 1.4.2",:info,null));
         return [menu,new ToneMenu()];
     }
 }
@@ -53,7 +57,57 @@ function fetchRef(ref) {
 }
 function queue() {
     var q=Storage.getValue("queue");
+    if (q instanceof Dictionary) { return q["rows"]; }
     return q instanceof Array ? q : [];
+}
+function playlists() {
+    var q=Storage.getValue("queue");
+    return q instanceof Dictionary ? q["lists"] : [];
+}
+function rowsFor(group) {
+    var all=queue();
+    if (group==null || group<0) { return all; }
+    var groups=playlists();
+    if (group>=groups.size()) { return all; }
+    var indexes=groups[group]["i"];
+    var rows=[];
+    for (var j=0;j<indexes.size();j++) { rows.add(all[indexes[j]]); }
+    return rows;
+}
+function startTracks(group,position) {
+    Storage.setValue("sample",false);
+    Storage.setValue("choice",[group,position]);
+    mark("stage","Requested");
+    try { Media.startPlayback({"restart"=>false}); }
+    catch(e) { mark("stage","Start error"); }
+}
+function showSongs(group,title) {
+    var m=new WatchUi.Menu2({:title=>title});
+    var rows=rowsFor(group);
+    m.addItem(new WatchUi.MenuItem("Play all",rows.size().toString()+" tracks",:all,null));
+    for (var i=0;i<rows.size();i++) {
+        var subtitle=rows[i].size()>2 ? rows[i][2] : "";
+        if (subtitle.length()==0) { subtitle="Track "+(i+1).toString(); }
+        m.addItem(new WatchUi.MenuItem(rows[i][1],subtitle,i,null));
+    }
+    WatchUi.pushView(m,new SongKeys(group),WatchUi.SLIDE_UP);
+}
+class SongKeys extends WatchUi.Menu2InputDelegate {
+    var group;
+    function initialize(index) { Menu2InputDelegate.initialize(); group=index; }
+    function onSelect(item) {
+        var index=item.getId();
+        startTracks(group,index instanceof Number ? index : 0);
+    }
+    function onBack() { WatchUi.popView(WatchUi.SLIDE_DOWN); }
+}
+class PlaylistKeys extends WatchUi.Menu2InputDelegate {
+    function initialize() { Menu2InputDelegate.initialize(); }
+    function onSelect(item) {
+        var index=item.getId();
+        showSongs(index,playlists()[index]["n"]);
+    }
+    function onBack() { WatchUi.popView(WatchUi.SLIDE_DOWN); }
 }
 function removeOld(rows,keep) {
     for (var i=0;i<rows.size();i++) {
@@ -98,7 +152,8 @@ class ToneMenu extends WatchUi.Menu2InputDelegate {
     function onSelect(item) {
         var key=item.getId();
         if (key==:info) {
-            var menu=new WatchUi.Menu2({:title=>"Audio 1.3.0"});
+            var menu=new WatchUi.Menu2({:title=>"Audio 1.4.2"});
+            menu.addItem(new WatchUi.ToggleMenuItem("Menu Play/Pause","Next playback",:menuPause,Storage.getValue("menuPause")==true,null));
             menu.addItem(new WatchUi.MenuItem("Cache",statusText("lookup"),:noop,null));
             menu.addItem(new WatchUi.MenuItem("Player",statusText("stage"),:noop,null));
             menu.addItem(new WatchUi.MenuItem("Event",statusText("event"),:noop,null));
@@ -106,17 +161,19 @@ class ToneMenu extends WatchUi.Menu2InputDelegate {
             WatchUi.pushView(menu,new InfoKeys(),WatchUi.SLIDE_UP);
             return;
         }
-        if (key==:titles) {
-            var names=new WatchUi.Menu2({:title=>"Offline"});
-            var q=queue();
-            for (var i=0;i<q.size();i++) {
-                names.addItem(new WatchUi.MenuItem(q[i][1],(i+1).toString(),:noop,null));
+        if (key==:lists) {
+            var names=new WatchUi.Menu2({:title=>"Playlists"});
+            var groups=playlists();
+            for (var i=0;i<groups.size();i++) {
+                names.addItem(new WatchUi.MenuItem(groups[i]["n"],groups[i]["i"].size().toString()+" tracks",i,null));
             }
-            WatchUi.pushView(names,new InfoKeys(),WatchUi.SLIDE_UP);
+            WatchUi.pushView(names,new PlaylistKeys(),WatchUi.SLIDE_UP);
             return;
         }
-        if (key==:listen || key==:restart || key==:sample) {
-            Storage.setValue("sample",key!=:listen);
+        if (key==:titles) { showSongs(-1,"All tracks"); return; }
+        if (key==:listen) { startTracks(-1,0); return; }
+        if (key==:restart || key==:sample) {
+            Storage.setValue("sample",true);
             mark("stage","Requested");
             mark("event","No event");
             try { Media.startPlayback({"restart"=>key==:restart}); }
@@ -130,7 +187,11 @@ class ToneMenu extends WatchUi.Menu2InputDelegate {
 
 class InfoKeys extends WatchUi.Menu2InputDelegate {
     function initialize() { Menu2InputDelegate.initialize(); }
-    function onSelect(item) {}
+    function onSelect(item) {
+        if (item instanceof WatchUi.ToggleMenuItem && item.getId()==:menuPause) {
+            Storage.setValue("menuPause",item.isEnabled());
+        }
+    }
     function onBack() { WatchUi.popView(WatchUi.SLIDE_DOWN); }
 }
 class RxScreen extends WatchUi.View {
@@ -256,6 +317,7 @@ class RxSync extends Communications.SyncDelegate {
     var done=false;
     var base="";
     var songs=[];
+    var groups=[];
     var pending=[];
     var before=[];
     var batch=false;
@@ -290,8 +352,22 @@ class RxSync extends Communications.SyncDelegate {
             if (!(songs instanceof Array) || songs.size()<1 || songs.size()>5) { finish("Bad list",false); return; }
             for (var i=0;i<songs.size();i++) {
                 var row=songs[i];
-                if (!(row instanceof Dictionary) || !(row["t"] instanceof String) || row["t"].length()>100 ||
+                if (!(row instanceof Dictionary) || !(row["t"] instanceof String) || row["t"].length()>192 ||
                     !("mp3".equals(row["f"]) || "m4a".equals(row["f"]))) { finish("Bad entry",false); return; }
+            }
+            var lists=data["lists"];
+            if (lists instanceof Array && lists.size()<=5) {
+                for (var g=0;g<lists.size();g++) {
+                    var entry=lists[g];
+                    var idx=entry["i"];
+                    var name=entry["n"];
+                    if (!(name instanceof String) || name.length()>150 || !(idx instanceof Array) ||
+                        idx.size()==0 || idx.size()>songs.size()) { finish("Bad playlist",false); return; }
+                    for (var k=0;k<idx.size();k++) {
+                        if (!(idx[k] instanceof Number) || idx[k]<0 || idx[k]>=songs.size()) { finish("Bad index",false); return; }
+                    }
+                    groups.add({"n"=>name,"i"=>idx});
+                }
             }
             download();
         } catch(e) { finish("List error",false); }
@@ -341,7 +417,11 @@ class RxSync extends Communications.SyncDelegate {
                 finish("Offline ready",true);
                 return;
             }
-            pending.add([id,songs[pending.size()]["t"]]);
+            var song=songs[pending.size()];
+            var artist=song["a"];
+            var album=song["b"];
+            pending.add([id,song["t"],artist instanceof String && artist.length()<=160 ? artist : "",
+                         album instanceof String && album.length()<=144 ? album : ""]);
             Storage.setValue("pending",pending);
             if (fetchRef(ref)==null) { finish("Cache not ready",false); return; }
             if (pending.size()<songs.size()) {
@@ -350,7 +430,8 @@ class RxSync extends Communications.SyncDelegate {
                 return;
             }
             var previous=queue();
-            Storage.setValue("queue",pending);
+            Storage.setValue("queue",{"rows"=>pending,"lists"=>groups});
+            Storage.setValue("choice",[-1,0]);
             mark("sample",false);
             removeOld(previous,pending);
             finish("Ready "+pending.size().toString(),true);
@@ -388,8 +469,20 @@ class ToneDelegate extends Media.ContentDelegate {
         iter=new ToneIterator(alt);
     }
     function getContentIterator() { return iter; }
-    function resetContentIterator() { iter=new ToneIterator(alternate); return iter; }
+    function resetContentIterator() {
+        iter.rewind();
+        return iter;
+    }
+    function onRepeat() {
+        iter.cycleRepeat();
+        Media.requestPlaybackProfileUpdate();
+    }
+    function onShuffle() {
+        iter.toggleShuffle();
+        Media.requestPlaybackProfileUpdate();
+    }
     function onSong(id,event,position) {
+        iter.songEvent(id,event);
         var name="Event "+event.toString();
         if (event==Media.SONG_EVENT_START) { name="Start"; }
         else if (event==Media.SONG_EVENT_RESUME) { name="Resume"; }
@@ -405,17 +498,93 @@ class ToneIterator extends Media.ContentIterator {
     function initialize(alt) {
         ContentIterator.initialize();
         alternate=alt;
-        if (!alt && Storage.getValue("sample")!=true) { rows=queue(); }
+        if (!alt && Storage.getValue("sample")!=true) {
+            var choice=Storage.getValue("choice");
+            if (choice instanceof Array && choice.size()==2) {
+                rows=rowsFor(choice[0]);
+                if (choice[1]>=0 && choice[1]<rows.size()) { pos=choice[1]; }
+            } else { rows=queue(); }
+        }
+        if (rows.size()>0) {
+            var saved=Storage.getValue("repeatMode");
+            if (saved==Media.REPEAT_MODE_ONE || saved==Media.REPEAT_MODE_ALL) { mode=saved; }
+            mixed=rows.size()>1 && Storage.getValue("shuffleOn")==true;
+            reorder(pos);
+        }
+    }
+    var mode=Media.REPEAT_MODE_OFF;
+    var mixed=false;
+    var complete=false;
+    var order=[];
+    function cycleRepeat() {
+        if (mode==Media.REPEAT_MODE_OFF) { mode=Media.REPEAT_MODE_ALL; }
+        else if (mode==Media.REPEAT_MODE_ALL) { mode=Media.REPEAT_MODE_ONE; }
+        else { mode=Media.REPEAT_MODE_OFF; }
+        complete=false;
+        mark("repeatMode",mode);
+    }
+    function toggleShuffle() {
+        if (order.size()<2) { return; }
+        var current=order[pos];
+        mixed=!mixed;
+        reorder(current);
+        mark("shuffleOn",mixed);
+    }
+    function reorder(current) {
+        order=[];
+        for (var i=0;i<rows.size();i++) { order.add(i); }
+        pos=current;
+        if (!mixed) { return; }
+        // Keep the currently playing track first, randomize the remaining indexes once.
+        order[current]=0;
+        order[0]=current;
+        pos=0;
+        for (var n=order.size()-1;n>1;n--) {
+            var j=1+(Toybox.Math.rand()%n);
+            var tmp=order[n];
+            order[n]=order[j];
+            order[j]=tmp;
+        }
+    }
+    function rewind() {
+        pos=0;
+        complete=false;
+    }
+    function songEvent(id,event) {
+        if (order.size()==0) { return; }
+        if (event==Media.SONG_EVENT_START || event==Media.SONG_EVENT_RESUME) { complete=false; }
+        if (event==Media.SONG_EVENT_COMPLETE && rows[order[pos]][0].equals(id)) { complete=true; }
+    }
+    function target(by) {
+        var count=order.size();
+        if (count==0) { return -1; }
+        // Only natural completion repeats one. Manual next and previous still navigate.
+        if (mode==Media.REPEAT_MODE_ONE && complete && by==1) { return pos; }
+        if (mode==Media.REPEAT_MODE_ALL) { return (pos+by+count)%count; }
+        return pos+by;
     }
     var pos=0;
     var rows=[];
     function at(n) {
         if (n<0 || n>=rows.size()) { return null; }
-        return fetchRef(new Media.ContentRef(rows[n][0],Media.CONTENT_TYPE_AUDIO));
+        var row=rows[order[n]];
+        var item=fetchRef(new Media.ContentRef(row[0],Media.CONTENT_TYPE_AUDIO));
+        if (item==null) { return null; }
+        try {
+            var meta=item.getMetadata();
+            if (meta==null) { meta=new Media.ContentMetadata(); }
+            meta.title=row[1];
+            if (row.size()>2 && row[2].length()>0) { meta.artist=row[2]; }
+            if (row.size()>3 && row[3].length()>0) { meta.album=row[3]; }
+            meta.trackNumber=order[n]+1;
+            item.setMetadata(meta);
+        } catch(e) { mark("stage","Metadata error"); }
+        return item;
     }
     function move(by) {
-        var item=at(pos+by);
-        if (item!=null) { pos+=by; }
+        var index=target(by);
+        var item=at(index);
+        if (item!=null) { pos=index; complete=false; }
         return item;
     }
     function get() {
@@ -440,10 +609,21 @@ class ToneIterator extends Media.ContentIterator {
     }
     function getPlaybackProfile() {
         var p=new Media.PlaybackProfile();
-        p.playbackControls=[Media.PLAYBACK_CONTROL_PLAYBACK];
+        // First control is the shortcut on FR265. Leave UP to the native player.
+        var controls=[];
         if (rows.size()>1) {
-            p.playbackControls=[Media.PLAYBACK_CONTROL_PREVIOUS,Media.PLAYBACK_CONTROL_PLAYBACK,Media.PLAYBACK_CONTROL_NEXT];
+            controls.add(Media.PLAYBACK_CONTROL_NEXT);
         }
+        // The native player supplies the provider menu and volume.
+        if (rows.size()>0) { controls.add(Media.PLAYBACK_CONTROL_REPEAT); }
+        if (rows.size()>1) {
+            controls.add(Media.PLAYBACK_CONTROL_SHUFFLE);
+            controls.add(Media.PLAYBACK_CONTROL_PREVIOUS);
+        }
+        if (Storage.getValue("menuPause")==true) {
+            controls.add(Media.PLAYBACK_CONTROL_PLAYBACK);
+        }
+        p.playbackControls=controls;
         p.attemptSkipAfterThumbsDown=false;
         p.requirePlaybackNotification=true;
         p.playbackNotificationThreshold=2;
@@ -452,9 +632,9 @@ class ToneIterator extends Media.ContentIterator {
     }
     function next() { return move(1); }
     function previous() { return move(-1); }
-    function peekNext() { return at(pos+1); }
-    function peekPrevious() { return at(pos-1); }
+    function peekNext() { return at(target(1)); }
+    function peekPrevious() { return at(target(-1)); }
     function canSkip() { return rows.size()>1; }
-    function shuffling() { return false; }
-    function repeatMode() { return Media.REPEAT_MODE_OFF; }
+    function shuffling() { return mixed; }
+    function repeatMode() { return mode; }
 }

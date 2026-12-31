@@ -10,6 +10,10 @@ import org.json.*;
 final class PlaylistShare {
     final List<File> files = new ArrayList<>();
     final JSONArray songs = new JSONArray();
+    final JSONArray lists = new JSONArray();
+    private static String label(String s, int max) {
+        return s.substring(0,s.offsetByCodePoints(0,Math.min(max,s.codePointCount(0,s.length()))));
+    }
     private InetAddress owner;
     private int failures;
 
@@ -28,7 +32,9 @@ final class PlaylistShare {
 
     void prepare(File dir, String selection, File cache, Encoder encoder, Progress progress) throws Exception {
         if (selection.length()>250000) throw new IOException("Selection too large");
-        JSONArray tracks=new JSONArray(selection);
+        JSONObject payload=selection.startsWith("{")?new JSONObject(selection):null;
+        JSONArray tracks=payload==null?new JSONArray(selection):payload.getJSONArray("tracks");
+        Map<String,Integer> positions=new HashMap<>();
         Set<String> seen=new HashSet<>();
         File root=dir.getCanonicalFile();
         int converted=0,missing=0,invalid=0;
@@ -49,8 +55,7 @@ final class PlaylistShare {
             }
             if (source==null) { missing++; continue; }
             String title=track.optString("title","Track");
-            int end=title.offsetByCodePoints(0,Math.min(36,title.codePointCount(0,title.length())));
-            title=title.substring(0,end);
+            title=label(title,48);
             if (encoder!=null) {
                 progress.update("Converting "+type+" to MP3 · "+(files.size()+1)+" of "+Math.min(5,tracks.length())+" · "+title);
                 File target=new File(cache,UUID.randomUUID().toString()+".mp3");
@@ -64,11 +69,27 @@ final class PlaylistShare {
                 type="mp3";
                 converted++;
             } else if (!type.equals("mp3") && !type.equals("m4a")) { continue; }
-            songs.put(new JSONObject().put("t",title).put("f",type));
+            positions.put(id,files.size());
+            songs.put(new JSONObject().put("t",title).put("f",type)
+                .put("a",label(track.optString("artist",""),40))
+                .put("b",label(track.optString("album",""),36)));
             extensions.add(type);
             files.add(source);
         }
-        summary="Ready "+files.size()+" · MP3 128 kbps · Converted "+converted+" · Missing or unsupported "+missing+" · Invalid IDs "+invalid;
+        JSONArray selected=payload==null?null:payload.optJSONArray("playlists");
+        for(int i=0; selected!=null && i<selected.length() && lists.length()<5; i++) {
+            JSONObject group=selected.getJSONObject(i);
+            JSONArray ids=group.getJSONArray("ids");
+            Set<Integer> unique=new LinkedHashSet<>();
+            for(int j=0;j<ids.length();j++) {
+                Integer index=positions.get(ids.getString(j));
+                if(index!=null) unique.add(index);
+            }
+            if(!unique.isEmpty()) lists.put(new JSONObject()
+                .put("n",label(group.optString("name","Playlist"),36))
+                .put("i",new JSONArray(unique)));
+        }
+        summary="Playlists "+lists.length()+" · Ready "+files.size()+" · MP3 128 kbps · Converted "+converted+" · Missing or unsupported "+missing+" · Invalid IDs "+invalid;
         if (files.isEmpty()) throw new IOException("No shareable tracks. "+summary);
     }
 
@@ -90,7 +111,7 @@ final class PlaylistShare {
         }
         if (!listing && selected==null) return false;
         owner=socket.getInetAddress();
-        byte[] json = listing ? ("{\"songs\":"+songs+"}").getBytes(StandardCharsets.UTF_8) : null;
+        byte[] json = listing ? ("{\"songs\":"+songs+",\"lists\":"+lists+"}").getBytes(StandardCharsets.UTF_8) : null;
         String mime = listing ? "application/json" : path.endsWith(".mp3") ? "audio/mpeg" : "audio/mp4";
         try (InputStream in = listing ? new ByteArrayInputStream(json) : new FileInputStream(selected)) {
             long length = listing ? json.length : ((FileInputStream)in).getChannel().size();

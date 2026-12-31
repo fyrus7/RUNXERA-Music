@@ -11,7 +11,11 @@ class RxApp extends Application.AudioContentProviderApp {
     function initialize() { AudioContentProviderApp.initialize(); }
     function getContentDelegate(args) {
         var alt = args instanceof Dictionary && args["restart"]==true;
-        return new ToneDelegate(alt);
+        var delegate=new ToneDelegate(alt);
+        if (args instanceof Dictionary && args["seek"] instanceof Number) {
+            delegate.iter.restore(args);
+        }
+        return delegate;
     }
     function getSyncDelegate() { return new RxSync(); }
     function getProviderIconInfo() { return new Media.ProviderIconInfo(Rez.Drawables.Icon,0xff4e6b); }
@@ -21,22 +25,30 @@ class RxApp extends Application.AudioContentProviderApp {
         var result=Storage.getValue("result");
         var menu = new WatchUi.Menu2({:title=>"RUNXERA Music"});
         var tracks=queue();
+        var active=nowSession();
+        if (active!=null && tracks.size()>0) {
+            menu.addItem(new WatchUi.MenuItem("Now Playing",active[2],:now,null));
+        }
         if (tracks.size()>0) {
             menu.addItem(new WatchUi.MenuItem("Play offline",tracks.size().toString()+" tracks",:listen,null));
             var groups=playlists();
             if (groups.size()>0) {
                 menu.addItem(new WatchUi.MenuItem("Playlists",groups.size().toString()+" saved",:lists,null));
             }
-            menu.addItem(new WatchUi.MenuItem("All tracks",tracks[0][1],:titles,null));
+            menu.addItem(new WatchUi.MenuItem("All tracks",rowAt(tracks[0])[1],:titles,null));
+            if (active!=null) {
+                menu.addItem(new WatchUi.MenuItem("Restart list","From first track",:fromStart,null));
+            }
         }
         menu.addItem(new WatchUi.MenuItem("Sync playlist",result instanceof String ? result : "IP + PIN",:sync,null));
+        menu.addItem(new WatchUi.MenuItem("Manage Music",tracks.size().toString()+" tracks",:manage,null));
         var item=loadSample();
         if (item!=null) {
             menu.addItem(new WatchUi.MenuItem(tracks.size()>0?"Play test":"Play offline","Cached MP3",:sample,null));
             menu.addItem(new WatchUi.MenuItem("Restart at 0","Alternate player",:restart,null));
         }
         menu.addItem(new WatchUi.MenuItem("Download test","Test MP3",:download,null));
-        menu.addItem(new WatchUi.MenuItem("Diagnostics","Audio 1.4.2",:info,null));
+        menu.addItem(new WatchUi.MenuItem("Diagnostics","Audio 1.5.1",:info,null));
         return [menu,new ToneMenu()];
     }
 }
@@ -55,48 +67,125 @@ function fetchRef(ref) {
     try { return Media.getCachedContentObj(ref); }
     catch(e) { return null; }
 }
-function queue() {
+// Catalog pages are isolated from the currently playable bank until the final pointer write.
+function catalog() { return Storage.getValue("catalog"); }
+function pageName(bank,n) { return bank+"p"+n.toString(); }
+function listName(bank,n) { return bank+"g"+n.toString(); }
+function bankRow(bank,n) {
+    var page=Storage.getValue(pageName(bank,n/8));
+    return page instanceof Array && page.size()>n%8 ? page[n%8] : null;
+}
+function rowAt(value) {
+    if (value instanceof Array) { return value; }
+    return bankRow(catalog()["bank"],value);
+}
+function legacyRows() {
     var q=Storage.getValue("queue");
     if (q instanceof Dictionary) { return q["rows"]; }
     return q instanceof Array ? q : [];
 }
+function queue() {
+    var cat=catalog();
+    if (cat==null) { return legacyRows(); }
+    if (cat["live"] instanceof Array) { return cat["live"]; }
+    var rows=[];
+    for (var i=0;i<cat["n"];i++) { rows.add(i); }
+    return rows;
+}
 function playlists() {
+    var cat=catalog();
+    if (cat!=null) { return cat["groups"]; }
     var q=Storage.getValue("queue");
     return q instanceof Dictionary ? q["lists"] : [];
 }
 function rowsFor(group) {
-    var all=queue();
-    if (group==null || group<0) { return all; }
+    if (group==null || group<0) { return queue(); }
     var groups=playlists();
-    if (group>=groups.size()) { return all; }
+    if (group>=groups.size()) { return queue(); }
+    var cat=catalog();
+    if (cat!=null) { return listIndexes(cat,groups,group); }
+    var all=queue();
     var indexes=groups[group]["i"];
     var rows=[];
     for (var j=0;j<indexes.size();j++) { rows.add(all[indexes[j]]); }
     return rows;
 }
-function startTracks(group,position) {
-    Storage.setValue("sample",false);
-    Storage.setValue("choice",[group,position]);
-    mark("stage","Requested");
-    try { Media.startPlayback({"restart"=>false}); }
-    catch(e) { mark("stage","Start error"); }
+function freeAudio() {
+    try {
+        var stats=Media.getCacheStatistics();
+        if (stats.capacity>0 && stats.size>=0) { return stats.capacity-stats.size; }
+    } catch(e) {}
+    return null;
 }
-function showSongs(group,title) {
+// A bookmark is not proof that the player is running.
+function nowSession() {
+    var active=Storage.getValue("now");
+    return active instanceof Array && active.size()>=3 ? active : null;
+}
+function forgetSession() {
+    if (Storage.getValue("now")!=null) { Storage.deleteValue("now"); }
+}
+function showPlayer() {
+    var active=nowSession();
+    if (active!=null) {
+        var rows=rowsFor(active[1]);
+        var first=active.size()>7 ? active[7] : 0;
+        for (var i=first;i<rows.size();i++) {
+            if (!rowAt(rows[i])[0].equals(active[0])) { continue; }
+            var sec=0;
+            var savedOrder=null;
+            if (active.size()>=7) {
+                sec=active[3];
+                var age=Toybox.Time.now().value()-active[4];
+                if (active[5] && age>0 && age<900) { sec+=age; }
+                savedOrder=active[6];
+            }
+            launch(active[1],i,{"restart"=>false,"seek"=>sec,"id"=>active[0],"order"=>savedOrder});
+            return;
+        }
+    }
+    startTracks(-1,0);
+}
+function startTracks(group,position) {
+    launch(group,position,{"restart"=>false});
+}
+function launch(group,position,args) {
+    try {
+        Storage.setValue("sample",false);
+        Storage.setValue("choice",[group,position]);
+        mark("stage","Requested");
+        Media.startPlayback(args);
+    } catch(e) {
+        mark("stage","Start error");
+        if (WatchUi has :showToast) { WatchUi.showToast("Playback failed",null); }
+    }
+}
+function showSongs(group,title) { songPage(group,title,0,true); }
+function songPage(group,title,start,push) {
     var m=new WatchUi.Menu2({:title=>title});
     var rows=rowsFor(group);
     m.addItem(new WatchUi.MenuItem("Play all",rows.size().toString()+" tracks",:all,null));
-    for (var i=0;i<rows.size();i++) {
-        var subtitle=rows[i].size()>2 ? rows[i][2] : "";
+    if (start>0) { m.addItem(new WatchUi.MenuItem("Previous page",null,:prevPage,null)); }
+    for (var i=start;i<rows.size() && i<start+20;i++) {
+        var row=rowAt(rows[i]);
+        var subtitle=row.size()>2 ? row[2] : "";
         if (subtitle.length()==0) { subtitle="Track "+(i+1).toString(); }
-        m.addItem(new WatchUi.MenuItem(rows[i][1],subtitle,i,null));
+        m.addItem(new WatchUi.MenuItem(row[1],subtitle,i,null));
     }
-    WatchUi.pushView(m,new SongKeys(group),WatchUi.SLIDE_UP);
+    if (start+20<rows.size()) { m.addItem(new WatchUi.MenuItem("Next page",(start+21).toString()+" / "+rows.size().toString(),:nextPage,null)); }
+    var keys=new SongKeys(group,title,start);
+    if (push) { WatchUi.pushView(m,keys,WatchUi.SLIDE_UP); }
+    else { WatchUi.switchToView(m,keys,WatchUi.SLIDE_IMMEDIATE); }
 }
 class SongKeys extends WatchUi.Menu2InputDelegate {
     var group;
-    function initialize(index) { Menu2InputDelegate.initialize(); group=index; }
+    var title;
+    var first;
+    function initialize(index,name,page) { Menu2InputDelegate.initialize(); group=index; title=name; first=page; }
     function onSelect(item) {
         var index=item.getId();
+        if (index==:prevPage) { songPage(group,title,first-20,false); return; }
+        if (index==:nextPage) { songPage(group,title,first+20,false); return; }
         startTracks(group,index instanceof Number ? index : 0);
     }
     function onBack() { WatchUi.popView(WatchUi.SLIDE_DOWN); }
@@ -108,19 +197,6 @@ class PlaylistKeys extends WatchUi.Menu2InputDelegate {
         showSongs(index,playlists()[index]["n"]);
     }
     function onBack() { WatchUi.popView(WatchUi.SLIDE_DOWN); }
-}
-function removeOld(rows,keep) {
-    for (var i=0;i<rows.size();i++) {
-        var id=rows[i][0];
-        var safe=true;
-        for (var j=0;j<keep.size();j++) {
-            if (id.equals(keep[j][0])) { safe=false; }
-        }
-        if (safe && !id.equals(Storage.getValue("track"))) {
-            try { Media.deleteCachedItem(new Media.ContentRef(id,Media.CONTENT_TYPE_AUDIO)); }
-            catch(e) { mark("lookup","Cleanup skipped"); }
-        }
-    }
 }
 function loadSample() {
     var id=Storage.getValue("track");
@@ -151,9 +227,13 @@ class ToneMenu extends WatchUi.Menu2InputDelegate {
     function initialize() { Menu2InputDelegate.initialize(); }
     function onSelect(item) {
         var key=item.getId();
+        if (key==:manage) { manageScreen(); return; }
         if (key==:info) {
-            var menu=new WatchUi.Menu2({:title=>"Audio 1.4.2"});
+            var menu=new WatchUi.Menu2({:title=>"Audio 1.5.1"});
             menu.addItem(new WatchUi.ToggleMenuItem("Menu Play/Pause","Next playback",:menuPause,Storage.getValue("menuPause")==true,null));
+            var free=freeAudio();
+            menu.addItem(new WatchUi.MenuItem("Audio free",free==null?"Unknown":(free/1048576).toString()+" MiB",:noop,null));
+            menu.addItem(new WatchUi.MenuItem("Smart Sync",statusText("stats"),:noop,null));
             menu.addItem(new WatchUi.MenuItem("Cache",statusText("lookup"),:noop,null));
             menu.addItem(new WatchUi.MenuItem("Player",statusText("stage"),:noop,null));
             menu.addItem(new WatchUi.MenuItem("Event",statusText("event"),:noop,null));
@@ -165,14 +245,21 @@ class ToneMenu extends WatchUi.Menu2InputDelegate {
             var names=new WatchUi.Menu2({:title=>"Playlists"});
             var groups=playlists();
             for (var i=0;i<groups.size();i++) {
-                names.addItem(new WatchUi.MenuItem(groups[i]["n"],groups[i]["i"].size().toString()+" tracks",i,null));
+                names.addItem(new WatchUi.MenuItem(groups[i]["n"],(groups[i]["c"]!=null?groups[i]["c"]:groups[i]["i"].size()).toString()+" tracks",i,null));
             }
             WatchUi.pushView(names,new PlaylistKeys(),WatchUi.SLIDE_UP);
             return;
         }
         if (key==:titles) { showSongs(-1,"All tracks"); return; }
+        if (key==:now) { showPlayer(); return; }
         if (key==:listen) { startTracks(-1,0); return; }
+        if (key==:fromStart) {
+            var active=nowSession();
+            startTracks(active==null ? -1 : active[1],0);
+            return;
+        }
         if (key==:restart || key==:sample) {
+            forgetSession();
             Storage.setValue("sample",true);
             mark("stage","Requested");
             mark("event","No event");
@@ -299,8 +386,8 @@ class Controls extends WatchUi.BehaviorDelegate {
             Storage.setValue("pin",code);
             Storage.setValue("digits",screen.digits);
             Storage.setValue("host",screen.address());
-            Storage.setValue("result","Pending");
-            Storage.setValue("until",Toybox.Time.now().value()+120);
+            Storage.setValue("result","Waiting Wi-Fi");
+            Storage.setValue("until",Toybox.Time.now().value()+300);
             try { Communications.startSync(); }
             catch (e) { Storage.setValue("result","Sync failed"); Storage.deleteValue("until"); }
         }
@@ -309,88 +396,217 @@ class Controls extends WatchUi.BehaviorDelegate {
     }
 }
 class RxSync extends Communications.SyncDelegate {
+    var done=false;
+    var base="";
+    var batch=false;
+    var phase="";
+    var path="";
+    var attempts=0;
+    var polls=0;
+    var total=0;
+    var amount=0;
+    var groupTotal=0;
+    var groupNum=0;
+    var bank="A";
+    var revision="";
+    var prior=null;
+    var known={};
+    var refs={};
+    var retained={};
+    var groups=[];
+    var page=[];
+    var block=[];
+    var cursor=0;
+    var reused=0;
+    var added=0;
+    var limited=false;
     function initialize() { SyncDelegate.initialize(); }
     function isSyncNeeded() {
         var end=Storage.getValue("until");
         return end instanceof Number && end>Toybox.Time.now().value();
     }
-    var done=false;
-    var base="";
-    var songs=[];
-    var groups=[];
-    var pending=[];
-    var before=[];
-    var batch=false;
     function onStartSync() {
         Storage.deleteValue("until");
         var code=Storage.getValue("pin");
         Storage.deleteValue("pin");
-        base="http://"+Storage.getValue("host")+":4519/rx/";
-        batch=code instanceof String && code.length()==6;
+        var ip=Storage.getValue("host");
+        if (!(ip instanceof String) || !(code instanceof String)) { finish("Start on watch",false); return; }
+        base="http://"+ip+":4519/rx/";
+        batch=code.length()==6;
         try {
-            var leftovers=Storage.getValue("pending");
-            if (leftovers instanceof Array) { removeOld(leftovers,queue()); Storage.deleteValue("pending"); }
             Communications.notifySyncProgress(1);
             if (batch) {
-                Storage.setValue("multi",true);
                 base+=code+"/";
-                Communications.makeWebRequest(base+"list",null,{
-                    :method=>Communications.HTTP_REQUEST_METHOD_GET,
-                    :responseType=>Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
-                },method(:manifestReply));
-            } else {
-                songs=[{"f"=>"mp3","t"=>"Test"}];
-                download();
-            }
-        } catch(e) { finish("Request failed",false); }
+                request("Hello","hello");
+            } else { inventory(); audio(); }
+        } catch(e) { finish("Start failed",false); }
     }
-    function manifestReply(status as Number,data as Communications.ContentType or Null) as Void {
+    function inventory() {
+        var it=Media.getContentRefIter({:contentType=>Media.CONTENT_TYPE_AUDIO});
+        while (it!=null) {
+            var ref=it.next();
+            if (ref==null) { break; }
+            refs[ref.getId().toString()]=true;
+        }
+    }
+    function request(step,url) {
+        phase=step;
+        path=url;
+        attempts=0;
+        sendJson();
+    }
+    function sendJson() {
+        mark("result",phase+" "+(cursor+1).toString());
+        Communications.makeWebRequest(base+path,null,{
+            :method=>Communications.HTTP_REQUEST_METHOD_GET,
+            :responseType=>Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+        },method(:jsonReply));
+    }
+    function retry(status) {
+        if (attempts>=2) { return false; }
+        if (status==0 || status==-300 || status==-1004 || status==502 || status==503 || status==504) {
+            attempts++;
+            return true;
+        }
+        return false;
+    }
+    function jsonReply(status as Number,data as Communications.ContentType or Null) as Void {
         if (done) { return; }
         try {
-            if (status!=200 || !(data instanceof Dictionary)) { finish("Check IP/PIN",false); return; }
-            songs=data["songs"];
-            if (!(songs instanceof Array) || songs.size()<1 || songs.size()>5) { finish("Bad list",false); return; }
-            for (var i=0;i<songs.size();i++) {
-                var row=songs[i];
-                if (!(row instanceof Dictionary) || !(row["t"] instanceof String) || row["t"].length()>192 ||
-                    !("mp3".equals(row["f"]) || "m4a".equals(row["f"]))) { finish("Bad entry",false); return; }
+            if (retry(status)) { sendJson(); return; }
+            if (status!=200) {
+                finish(status==404?"Check IP/PIN":phase+" "+status.toString(),false);
+                return;
             }
-            var lists=data["lists"];
-            if (lists instanceof Array && lists.size()<=5) {
-                for (var g=0;g<lists.size();g++) {
-                    var entry=lists[g];
-                    var idx=entry["i"];
-                    var name=entry["n"];
-                    if (!(name instanceof String) || name.length()>150 || !(idx instanceof Array) ||
-                        idx.size()==0 || idx.size()>songs.size()) { finish("Bad playlist",false); return; }
-                    for (var k=0;k<idx.size();k++) {
-                        if (!(idx[k] instanceof Number) || idx[k]<0 || idx[k]>=songs.size()) { finish("Bad index",false); return; }
-                    }
-                    groups.add({"n"=>name,"i"=>idx});
-                }
+            if (!(data instanceof Dictionary)) { finish("Bad "+phase,false); return; }
+            if ("Hello".equals(phase)) { setup(data); }
+            else if ("Page".equals(phase)) {
+                page=data["songs"];
+                if (!(page instanceof Array) || page.size()!=((total-cursor)>8?8:total-cursor)) { finish("Bad page",false); return; }
+                block=[];
+                advance();
+            } else if ("MP3".equals(phase)) { prepared(data["bytes"]); }
+            else if ("List".equals(phase)) { acceptGroup(data); }
+            else if ("Save".equals(phase)) {
+                if (data["ok"]!=1) { finish("Bad commit",false); return; }
+                commit();
             }
-            download();
-        } catch(e) { finish("List error",false); }
+        } catch(e) { finish(phase+" error",false); }
     }
-    function cacheIds() {
-        var refs=Media.getContentRefIter({:contentType=>Media.CONTENT_TYPE_AUDIO});
-        var ids=[];
-        while (refs!=null) {
-            var ref=refs.next();
-            if (ref==null) { break; }
-            ids.add(ref.getId());
+    function scanBank(slot,count,load,protect) {
+        // Offline deletion keeps stable row numbers for playlists in this bank.
+        // Never reuse a row hidden by a local deletion, even if its ID gets recycled.
+        var visible=null;
+        if (protect && prior!=null && prior["live"] instanceof Array) {
+            visible={};
+            for (var v=0;v<prior["live"].size();v++) { visible[prior["live"][v]]=true; }
         }
-        return ids;
+        for (var start=0;start<count;start+=8) {
+            var rows=Storage.getValue(pageName(slot,start/8));
+            if (!(rows instanceof Array)) { continue; }
+            for (var i=0;i<rows.size();i++) {
+                if (visible!=null && visible[start+i]!=true) { continue; }
+                var row=rows[i];
+                if (!(row instanceof Array) || row.size()<5) { continue; }
+                var id=row[0];
+                if (load) {
+                    known[row[4]]=id;
+                    if (protect) { retained[id.toString()]=true; }
+                } else { discard(id); }
+            }
+            if (!load) { Storage.deleteValue(pageName(slot,start/8)); }
+        }
+        if (!load) {
+            for (var j=0;j<20;j++) { Storage.deleteValue(listName(slot,j)); }
+        }
     }
-    function download() {
-        var n=pending.size();
-        var ext=songs[n]["f"];
-        before=cacheIds();
-        Storage.setValue("result","Getting "+(n+1).toString()+"/"+songs.size().toString());
-        Communications.makeWebRequest(base+(batch?n.toString():"tone")+"."+ext,null,{
+    function discard(id) {
+        if (retained[id.toString()]==true || id.equals(Storage.getValue("track"))) { return; }
+        try { Media.deleteCachedItem(new Media.ContentRef(id,Media.CONTENT_TYPE_AUDIO)); }
+        catch(e) { mark("lookup","Cleanup skipped"); }
+    }
+    function setup(data) {
+        total=data["n"];
+        groupTotal=data["g"];
+        revision=data["r"];
+        if (data["v"]!=2 || !(total instanceof Number) || total<1 || total>500 ||
+            !(groupTotal instanceof Number) || groupTotal<1 || groupTotal>20 ||
+            !(revision instanceof String) || revision.length()!=32) { finish("Bad header",false); return; }
+        Communications.notifySyncProgress(2);
+        Storage.setValue("multi",true);
+        prior=catalog();
+        if (prior!=null) {
+            bank="A".equals(prior["bank"])?"B":"A";
+            scanBank(prior["bank"],prior["n"],true,true);
+        }
+        var stage=Storage.getValue("stage15");
+        if (stage instanceof Array && bank.equals(stage[0])) {
+            scanBank(bank,stage[1],revision.equals(stage[2]),false);
+        }
+        retained={};
+        Storage.setValue("stage15",[bank,total,revision]);
+        inventory();
+        request("Page","page/0");
+    }
+    function appendRow(id) {
+        var song=page[cursor%8];
+        block.add([id,song["t"],song["a"],song["b"],song["k"]]);
+        retained[id.toString()]=true;
+        cursor++;
+    }
+    function savePage() {
+        if (block.size()>0) { Storage.setValue(pageName(bank,(cursor-1)/8),block); }
+    }
+    function advance() {
+        while (cursor<total && block.size()<page.size()) {
+            var song=page[cursor%8];
+            if (!(song instanceof Dictionary) || !(song["k"] instanceof String) || song["k"].length()!=32 ||
+                !(song["t"] instanceof String) || song["t"].length()>192 ||
+                !(song["a"] instanceof String) || song["a"].length()>160 ||
+                !(song["b"] instanceof String) || song["b"].length()>144) { finish("Bad track",false); return; }
+            var id=known[song["k"]];
+            if (id!=null && fetchRef(new Media.ContentRef(id,Media.CONTENT_TYPE_AUDIO))!=null) {
+                appendRow(id);
+                reused++;
+            } else {
+                polls=0;
+                request("MP3","ready/"+cursor.toString());
+                return;
+            }
+        }
+        savePage();
+        Communications.notifySyncProgress(3+cursor*87/total);
+        if (cursor<total) { request("Page","page/"+(cursor/8).toString()); }
+        else { beginGroups(); }
+    }
+    function prepared(bytes) {
+        if (!(bytes instanceof Number) || bytes<0) { finish("See phone",false); return; }
+        if (bytes==0) {
+            polls++;
+            if (polls>250) { finish("MP3 timeout",false); return; }
+            Communications.notifySyncProgress(3+cursor*87/total);
+            request("MP3","ready/"+cursor.toString());
+            return;
+        }
+        var free=freeAudio();
+        if (free!=null && free<bytes) { full(); return; }
+        attempts=0;
+        audio();
+    }
+    function full() {
+        // Never replace an existing playable library with an incomplete one.
+        if (cursor==0 || (prior!=null && queue().size()>0) || legacyRows().size()>0) { finish("Audio full",false); return; }
+        limited=true;
+        savePage();
+        beginGroups();
+    }
+    function audio() {
+        phase="Audio";
+        mark("result",batch?"File "+(cursor+1).toString()+"/"+total.toString():"Test MP3");
+        Communications.makeWebRequest(base+(batch?"audio/"+cursor.toString()+".mp3":"tone.mp3"),null,{
             :method=>Communications.HTTP_REQUEST_METHOD_GET,
             :responseType=>Communications.HTTP_RESPONSE_CONTENT_TYPE_AUDIO,
-            :mediaEncoding=>"mp3".equals(ext)?Media.ENCODING_MP3:Media.ENCODING_M4A
+            :mediaEncoding=>Media.ENCODING_MP3
         },method(:reply));
     }
     function reply(status as Number,data as Communications.ContentType or Null) as Void {
@@ -398,63 +614,93 @@ class RxSync extends Communications.SyncDelegate {
     }
     function handleAudio(status,data) {
         if (done) { return; }
-        if (status!=200) { finish("Status "+status.toString(),false); return; }
         try {
+            if (retry(status)) { audio(); return; }
+            if (batch && status==Communications.STORAGE_FULL) { full(); return; }
+            if (status!=200) { finish("Audio "+status.toString(),false); return; }
             var ref=data instanceof Media.ContentRef ? data : null;
             if (data instanceof Media.Content) { ref=data.getContentRef(); }
             if (ref==null) {
-                var ids=cacheIds();
-                for (var i=0;i<ids.size();i++) {
-                    if (before.indexOf(ids[i])<0) { ref=new Media.ContentRef(ids[i],Media.CONTENT_TYPE_AUDIO); break; }
+                var it=Media.getContentRefIter({:contentType=>Media.CONTENT_TYPE_AUDIO});
+                while (it!=null) {
+                    var x=it.next();
+                    if (x==null) { break; }
+                    if (refs[x.getId().toString()]!=true) { ref=x; break; }
                 }
             }
-            if (ref==null) { finish("No audio ref",false); return; }
+            if (ref==null || fetchRef(ref)==null) { finish("Check cache",false); return; }
             var id=ref.getId();
-            var old=Storage.getValue("track");
+            refs[id.toString()]=true;
             if (!batch) {
+                var old=Storage.getValue("track");
                 Storage.setValue("track",id);
-                if (old!=null) { removeOld([[old]],queue()); }
+                if (old!=null && !id.equals(old)) { discard(old); }
                 finish("Offline ready",true);
                 return;
             }
-            var song=songs[pending.size()];
-            var artist=song["a"];
-            var album=song["b"];
-            pending.add([id,song["t"],artist instanceof String && artist.length()<=160 ? artist : "",
-                         album instanceof String && album.length()<=144 ? album : ""]);
-            Storage.setValue("pending",pending);
-            if (fetchRef(ref)==null) { finish("Cache not ready",false); return; }
-            if (pending.size()<songs.size()) {
-                Communications.notifySyncProgress(100*pending.size()/songs.size());
-                download();
-                return;
-            }
-            var previous=queue();
-            Storage.setValue("queue",{"rows"=>pending,"lists"=>groups});
-            Storage.setValue("choice",[-1,0]);
-            mark("sample",false);
-            removeOld(previous,pending);
-            finish("Ready "+pending.size().toString(),true);
+            appendRow(id);
+            savePage();
+            added++;
+            Communications.notifySyncProgress(3+cursor*87/total);
+            advance();
         } catch(e) { finish("Cache error",false); }
     }
-    function cleanup() {
-        if (batch) { removeOld(pending,queue()); Storage.deleteValue("pending"); }
+    function beginGroups() {
+        amount=cursor;
+        Communications.notifySyncProgress(90);
+        request("List","group/0");
+    }
+    function acceptGroup(data) {
+        var name=data["n"];
+        var ids=data["i"];
+        if (!(name instanceof String) || name.length()>144 || !(ids instanceof Array) || ids.size()>total) {
+            finish("Bad list",false); return;
+        }
+        var keep=[];
+        for (var i=0;i<ids.size();i++) {
+            if (!(ids[i] instanceof Number) || ids[i]<0 || ids[i]>=total) { finish("Bad index",false); return; }
+            if (ids[i]<amount) { keep.add(ids[i]); }
+        }
+        if (keep.size()>0) {
+            Storage.setValue(listName(bank,groups.size()),keep);
+            groups.add({"n"=>name,"c"=>keep.size()});
+        }
+        groupNum++;
+        Communications.notifySyncProgress(90+groupNum*8/groupTotal);
+        if (groupNum<groupTotal) { request("List","group/"+groupNum.toString()); }
+        else { request("Save","commit"); }
+    }
+    function commit() {
+        if (groups.size()==0 || amount<1) { finish("Empty list",false); return; }
+        Storage.setValue("catalog",{"bank"=>bank,"n"=>amount,"groups"=>groups});
+        try {
+            Storage.deleteValue("stage15");
+            Storage.setValue("choice",[-1,0]);
+            mark("sample",false);
+            forgetSession();
+            mark("stats","New "+added.toString()+" Kept "+reused.toString());
+            if (prior!=null) { scanBank(prior["bank"],prior["n"],false,false); }
+            else {
+                var old=legacyRows();
+                for (var i=0;i<old.size();i++) { discard(old[i][0]); }
+                Storage.deleteValue("queue");
+            }
+        } catch(e) { mark("lookup","Cleanup skipped"); }
+        finish((limited?"Full ":"Ready ")+amount.toString(),true);
     }
     function finish(msg,ok) {
         if (done) { return; }
         done=true;
-        cleanup();
-        Storage.setValue("result",msg);
+        mark("result",msg);
         if (ok) { Communications.notifySyncProgress(100); }
         Communications.notifySyncComplete(ok?null:msg);
     }
     function onStopSync() {
         if (done) { return; }
         done=true;
-        cleanup();
         Storage.deleteValue("until");
         Communications.cancelAllRequests();
-        Storage.setValue("result","Stopped");
+        mark("result","Stop "+phase);
         Communications.notifySyncComplete(null);
     }
 }
@@ -483,6 +729,8 @@ class ToneDelegate extends Media.ContentDelegate {
     }
     function onSong(id,event,position) {
         iter.songEvent(id,event);
+        try { iter.recordSession(id,event,position); }
+        catch(e) { mark("stage","Session error"); }
         var name="Event "+event.toString();
         if (event==Media.SONG_EVENT_START) { name="Start"; }
         else if (event==Media.SONG_EVENT_RESUME) { name="Resume"; }
@@ -495,13 +743,15 @@ class ToneDelegate extends Media.ContentDelegate {
 }
 class ToneIterator extends Media.ContentIterator {
     var alternate;
+    var sourceGroup=-1;
     function initialize(alt) {
         ContentIterator.initialize();
         alternate=alt;
         if (!alt && Storage.getValue("sample")!=true) {
             var choice=Storage.getValue("choice");
             if (choice instanceof Array && choice.size()==2) {
-                rows=rowsFor(choice[0]);
+                sourceGroup=choice[0];
+                rows=rowsFor(sourceGroup);
                 if (choice[1]>=0 && choice[1]<rows.size()) { pos=choice[1]; }
             } else { rows=queue(); }
         }
@@ -547,13 +797,42 @@ class ToneIterator extends Media.ContentIterator {
         }
     }
     function rewind() {
+        offset=0;
         pos=0;
         complete=false;
+    }
+    var offset=0;
+    function restore(args) {
+        if (rows.size()==0 || !rowAt(rows[order[pos]])[0].equals(args["id"])) { return; }
+        var saved=args["order"];
+        if (mixed && saved instanceof Array && saved.size()==rows.size()) {
+            for (var i=0;i<rows.size();i++) { if (saved.indexOf(i)<0) { return; } }
+            pos=saved.indexOf(order[pos]);
+            order=saved;
+        }
+        if (args["seek"]>0) { offset=args["seek"]; }
+    }
+    function recordSession(id,event,position) {
+        if (rows.size()==0) { return; }
+        var current=nowSession();
+        if (event==Media.SONG_EVENT_STOP || event==Media.SONG_EVENT_COMPLETE) {
+            if (current!=null && current[0].equals(id)) { forgetSession(); }
+            return;
+        }
+        if (event!=Media.SONG_EVENT_START && event!=Media.SONG_EVENT_RESUME &&
+            event!=Media.SONG_EVENT_PAUSE && event!=Media.SONG_EVENT_PLAYBACK_NOTIFY) { return; }
+        var sec=position instanceof Number && position>0 ? position : 0;
+        var running=event!=Media.SONG_EVENT_PAUSE;
+        var i=order[pos];
+        var row=rowAt(rows[i]);
+        if (row[0].equals(id)) {
+            Storage.setValue("now",[id,sourceGroup,row[1],sec,Toybox.Time.now().value(),running,order,i]);
+        }
     }
     function songEvent(id,event) {
         if (order.size()==0) { return; }
         if (event==Media.SONG_EVENT_START || event==Media.SONG_EVENT_RESUME) { complete=false; }
-        if (event==Media.SONG_EVENT_COMPLETE && rows[order[pos]][0].equals(id)) { complete=true; }
+        if (event==Media.SONG_EVENT_COMPLETE && rowAt(rows[order[pos]])[0].equals(id)) { complete=true; }
     }
     function target(by) {
         var count=order.size();
@@ -567,7 +846,7 @@ class ToneIterator extends Media.ContentIterator {
     var rows=[];
     function at(n) {
         if (n<0 || n>=rows.size()) { return null; }
-        var row=rows[order[n]];
+        var row=rowAt(rows[order[n]]);
         var item=fetchRef(new Media.ContentRef(row[0],Media.CONTENT_TYPE_AUDIO));
         if (item==null) { return null; }
         try {
@@ -584,11 +863,20 @@ class ToneIterator extends Media.ContentIterator {
     function move(by) {
         var index=target(by);
         var item=at(index);
-        if (item!=null) { pos=index; complete=false; }
+        if (item!=null) { pos=index; complete=false; offset=0; }
         return item;
     }
     function get() {
-        if (rows.size()>0) { return at(pos); }
+        if (rows.size()>0) {
+            var cached=at(pos);
+            if (cached!=null && offset>0) {
+                var seek=offset;
+                offset=0;
+                try { return new Media.ActiveContent(cached.getContentRef(),cached.getMetadata(),seek); }
+                catch(e) { mark("stage","Seek error"); }
+            }
+            return cached;
+        }
         var item=loadSample();
         if (item==null) { mark("stage","No track"); return null; }
         if (alternate) {

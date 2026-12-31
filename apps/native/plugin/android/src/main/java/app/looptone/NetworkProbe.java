@@ -14,7 +14,7 @@ public final class NetworkProbe {
     private static final int PORT = 4519;
     private static final NetworkProbe INSTANCE = new NetworkProbe();
     private ServerSocket listener;
-    private long deadline;
+    private volatile long deadline;
     private Socket client;
     private int count;
     private Thread worker;
@@ -92,6 +92,7 @@ public final class NetworkProbe {
     private synchronized String run(String action, String ip, PlaylistShare batch) {
         try {
             if ("stop".equals(action)) stop();
+            if (current!=null && current.lastContact>0) deadline=current.lastContact+TimeUnit.MINUTES.toNanos(15);
             if (listener != null && (listener.isClosed() || System.nanoTime() >= deadline)) stop();
             Map<String,String> found = interfaces();
             if (listener != null && !found.containsKey(address)) stop();
@@ -143,7 +144,14 @@ public final class NetworkProbe {
         final ServerSocket server = new ServerSocket();
         try {
             server.setReuseAddress(true);
-            server.bind(new InetSocketAddress(ip, PORT), 5);
+            for(int attempt=0;;attempt++) {
+                try { server.bind(new InetSocketAddress(ip, PORT), 5); break; }
+                catch(BindException busy) {
+                    if(attempt>=3) throw busy;
+                    try { Thread.sleep(80L*(attempt+1)); }
+                    catch(InterruptedException e) { Thread.currentThread().interrupt(); throw new IOException("Sharing cancelled"); }
+                }
+            }
             server.setSoTimeout(500);
         } catch (IOException e) { server.close(); throw e; }
         address = ip.getHostAddress();
@@ -155,15 +163,23 @@ public final class NetworkProbe {
         deadline = end;
         final Timer timer = new Timer(true);
         timer.schedule(new TimerTask() {
-            public void run() { synchronized(NetworkProbe.this) { if(listener==server) stop(); } }
-        },seconds*1000L);
+            public void run() { synchronized(NetworkProbe.this) {
+                if (listener!=server) { cancel(); return; }
+                if (batch!=null && batch.lastContact>0) deadline=batch.lastContact+TimeUnit.MINUTES.toNanos(15);
+                if(System.nanoTime()>=deadline) stop();
+            } }
+        },seconds*1000L,1000L);
         new Thread(() -> {
             try {
-                while (!server.isClosed() && System.nanoTime() < end) {
+                while (!server.isClosed()) {
+                    if(batch!=null && batch.lastContact>0) {
+                        synchronized(this) { if(listener==server) deadline=batch.lastContact+TimeUnit.MINUTES.toNanos(15); }
+                    }
+                    if(System.nanoTime()>=deadline) break;
                     try (Socket peer = server.accept()) {
                         synchronized(this) { if(listener!=server) break; client=peer; }
-                        peer.setSoTimeout(1500);
-                        if (answer(peer, server, challenge, end,batch)) {
+                        peer.setSoTimeout(5000);
+                        if (answer(peer, server, challenge, deadline,batch)) {
                             synchronized (this) { if (listener == server) replies++; }
                         }
                     } catch (IOException ignored) { /* Idle timeout or disconnected client. */ }
@@ -178,9 +194,9 @@ public final class NetworkProbe {
 
     boolean answer(Socket peer, ServerSocket server, String pin, long end, PlaylistShare batch) throws IOException {
         InputStream in = new BufferedInputStream(peer.getInputStream());
-        long limit = Math.min(end,System.nanoTime()+TimeUnit.SECONDS.toNanos(2));
+        long limit = Math.min(end,System.nanoTime()+TimeUnit.SECONDS.toNanos(6));
         StringBuilder headers = new StringBuilder();
-        while (headers.length() < 4096 && System.nanoTime() < limit) {
+        while (headers.length() < 8192 && System.nanoTime() < limit) {
             int c = in.read();
             if (c < 0) return false;
             headers.append((char)c);

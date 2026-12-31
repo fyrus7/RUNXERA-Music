@@ -17,7 +17,7 @@ type Result = {
 function read(action = "status", ip = ""): Result {
   try {
     const probe = window.LooptoneAndroid;
-    if (!probe?.probe) return { error: "Open RUNXERA Music 1.3 on Android to run this test." };
+    if (!probe?.probe) return { error: "Open RUNXERA Music 1.5 on Android to run this test." };
     return JSON.parse(probe.probe(action, ip));
   } catch {
     return { error: "Unable to check the phone network." };
@@ -51,7 +51,7 @@ export function NetworkTest({
   const chosen = list.some((o) => o.ip === ip) ? ip : list.length === 1 ? list[0]?.ip : "";
   return (
     <section className="sound-section rx-test">
-      <h3 className="sound-label">FR265 · Offline audio</h3>
+      <h3 className="sound-label">FR265 · Smart Sync</h3>
       {state.preparing ? (
         <>
           <p className="hint" role="status">
@@ -75,11 +75,13 @@ export function NetworkTest({
             <span>
               {state.count ? "PIN" : "RX Link code"} <b>{state.code}</b>
             </span>
-            <span>{state.seconds}s left</span>
+            <span>
+              {state.seconds}s {state.count ? "until idle timeout" : "left"}
+            </span>
           </div>
           <p className="hint" role="status">
             {state.count
-              ? `Files sent: ${state.transfers ?? 0}. Confirm on the watch before stopping.`
+              ? `MP3 transfers: ${state.transfers ?? 0}. Confirm on the watch before stopping.`
               : state.transfers
                 ? `MP3 sent × ${state.transfers}. Check the watch for Offline ready.`
                 : state.replies
@@ -142,12 +144,11 @@ export function NetworkTest({
             <p className="hint">No local IPv4 address found.</p>
           )}
           <p className="hint">
-            Completed downloads selected: {tracks.length} (up to 500 checked). Sync the first 5
-            unique files across the first 5 selected playlists with downloads, in Library order.
-            Only playlists with included tracks appear on the watch. Each file is prepared locally
-            as a temporary stereo MP3 (44.1 kHz, 128 kbps). Originals stay on your phone. Use only
-            audio you have permission to copy. The PIN expires in 15 minutes. Use a trusted network
-            because HTTP is unencrypted.
+            {tracks.length} unique downloads · up to 500 songs across 20 playlists, in Library
+            order. Smart Sync compares files first and only converts missing or changed audio. First
+            sync from 1.4 requires a fresh copy. Make sure the watch has space for both copies. Use
+            a trusted network and audio you have permission to copy. HTTP is unencrypted. Keep this
+            page open. Sharing stops after 15 minutes without watch contact.
           </p>
           <button
             className="rx-start"

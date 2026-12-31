@@ -80,10 +80,14 @@ object MediaBridge {
                     return """{"error":"Test audio unavailable."}"""
                 }
             }
-            if (action.startsWith("share:")) {
-                return NetworkProbe.share(ip, java.io.File(app.filesDir, "looptone/data/downloads"), action.substring(6), app.cacheDir, GarminEncoder(app, app.noBackupFilesDir))
-            }
-            return NetworkProbe.command(action, ip)
+            val reply = if (action.startsWith("share:")) {
+                NetworkProbe.share(ip, java.io.File(app.filesDir, "looptone/data/downloads"),
+                    action.substring(6), app.cacheDir, GarminEncoder(app, app.noBackupFilesDir))
+            } else NetworkProbe.command(action, ip)
+            val status = JSONObject(reply)
+            val sharing = status.has("preparing") || status.optInt("count", 0) > 0
+            main.post { webView?.keepScreenOn = sharing }
+            return reply
         }
 
         /** The page's first screen is there: the splash screen may go. */

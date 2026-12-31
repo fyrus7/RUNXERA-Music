@@ -6,6 +6,7 @@ type Result = {
   seconds?: number;
   code?: string;
   replies?: number;
+  count?: number;
   transfers?: number;
   permission?: boolean;
   error?: string;
@@ -14,14 +15,14 @@ type Result = {
 function read(action = "status", ip = ""): Result {
   try {
     const probe = window.LooptoneAndroid;
-    if (!probe?.probe) return { error: "Open RUNXERA Music 1.2 on Android to run this test." };
+    if (!probe?.probe) return { error: "Open RUNXERA Music 1.3 on Android to run this test." };
     return JSON.parse(probe.probe(action, ip));
   } catch {
     return { error: "Unable to check the phone network." };
   }
 }
 
-export function NetworkTest() {
+export function NetworkTest({ tracks }: { tracks: { id: string; title?: string }[] }) {
   const [state, setState] = useState<Result>(() => read());
   const [mode, setMode] = useState("Wi-Fi");
   const [ip, setIp] = useState("");
@@ -41,29 +42,32 @@ export function NetworkTest() {
   const chosen = list.some((o) => o.ip === ip) ? ip : list.length === 1 ? list[0]?.ip : "";
   return (
     <section className="sound-section rx-test">
-      <h3 className="sound-label">FR265 · Offline audio test</h3>
+      <h3 className="sound-label">FR265 · Offline audio</h3>
       {active ? (
         <>
           <p className="hint">
-            On the watch, select RUNXERA Music → Download test. Enter this IP and keep this screen
-            open.
+            {state.count
+              ? `Sync playlist → enter IP and PIN. Keep this screen open for ${state.count} track(s).`
+              : "On the watch, select RUNXERA Music → Download test. Enter this IP and keep this screen open."}
           </p>
           <strong className="rx-ip">{active}</strong>
           <div className="rx-score">
             <span>
-              RX Link code <b>{state.code}</b>
+              {state.count ? "PIN" : "RX Link code"} <b>{state.code}</b>
             </span>
             <span>{state.seconds}s left</span>
           </div>
           <p className="hint" role="status">
-            {state.transfers
-              ? `MP3 sent × ${state.transfers}. Check the watch for Offline ready.`
-              : state.replies
-                ? `Requests answered: ${state.replies}. Verify the code on the watch.`
-                : "Waiting for the watch…"}
+            {state.count
+              ? `Files sent: ${state.transfers ?? 0}. Confirm on the watch before stopping.`
+              : state.transfers
+                ? `MP3 sent × ${state.transfers}. Check the watch for Offline ready.`
+                : state.replies
+                  ? `Requests answered: ${state.replies}. Verify the code on the watch.`
+                  : "Waiting for the watch…"}
           </p>
           <button type="button" className="rx-start" onClick={() => setState(read("stop"))}>
-            Stop test
+            {state.count ? "Stop sharing" : "Stop test"}
           </button>
         </>
       ) : (
@@ -90,8 +94,8 @@ export function NetworkTest() {
               : "Turn on this phone’s 2.4 GHz hotspot first. Save it as a Wi-Fi network on your watch. Choose the hotspot address (often ap0 or wlan1)."}
           </p>
           <p className="hint">
-            For five minutes, devices on this network can request a 12-second test MP3 and a random
-            code. Your library stays private.
+            Start test only — for five minutes, devices on this network can request a short test MP3
+            and a random code. Your library stays private.
           </p>
           {state.permission && (
             <button type="button" onClick={() => setState(read("permission"))}>
@@ -118,6 +122,20 @@ export function NetworkTest() {
           ) : (
             <p className="hint">No local IPv4 address found.</p>
           )}
+          <p className="hint">
+            Selected downloads (up to 500 checked): {tracks.length}. Share the first 5 compatible
+            MP3 or M4A files as one queue. WebM and streams are skipped. Use only audio you have
+            permission to copy. The PIN expires in 15 minutes. Use a trusted network because HTTP is
+            unencrypted.
+          </p>
+          <button
+            className="rx-start"
+            type="button"
+            disabled={!chosen || !tracks.length || !!state.permission}
+            onClick={() => setState(read(`share:${JSON.stringify(tracks)}`, chosen))}
+          >
+            Share playlist
+          </button>
           <div className="rx-actions">
             <button
               className="rx-start"

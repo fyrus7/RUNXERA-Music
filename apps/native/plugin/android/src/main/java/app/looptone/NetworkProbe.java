@@ -9,12 +9,21 @@ import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Temporary reachability test. No access to the player, storage or credentials. */
+/** One temporary listener for either public test audio or a PIN-protected selection. */
 public final class NetworkProbe {
     private static final int PORT = 4519;
     private static final NetworkProbe INSTANCE = new NetworkProbe();
     private ServerSocket listener;
     private long deadline;
+    private Socket client;
+    private int count;
+    static String share(String ip, File dir, String selection) {
+        try {
+            PlaylistShare batch = new PlaylistShare(dir,selection);
+            if (!batch.files.isEmpty()) return INSTANCE.run("start",ip,batch);
+        } catch (Exception ignored) {}
+        return "{\"error\":\"No compatible files. Select completed MP3 or M4A downloads. WebM is skipped.\"}";
+    }
     private volatile int replies;
     private volatile int transfers;
     private static volatile byte[] audio;
@@ -42,7 +51,9 @@ public final class NetworkProbe {
         return INSTANCE.run(action, ip);
     }
 
-    private synchronized String run(String action, String ip) {
+    private String run(String action, String ip) { return run(action,ip,null); }
+
+    private synchronized String run(String action, String ip, PlaylistShare batch) {
         try {
             if ("stop".equals(action)) stop();
             if (listener != null && (listener.isClosed() || System.nanoTime() >= deadline)) stop();
@@ -51,7 +62,7 @@ public final class NetworkProbe {
             if ("start".equals(action)) {
                 if (!found.containsKey(ip)) return "{\"error\":\"Refresh addresses and choose an active network.\"}";
                 stop();
-                begin(InetAddress.getByName(ip), 300);
+                begin(InetAddress.getByName(ip), batch==null?300:900,batch);
             }
             JSONArray options = new JSONArray();
             for (Map.Entry<String,String> item : found.entrySet()) {
@@ -59,7 +70,7 @@ public final class NetworkProbe {
             }
             JSONObject status = new JSONObject().put("options", options);
             if (listener != null) {
-                status.put("ip",address).put("code",code).put("replies",replies).put("transfers", transfers)
+                status.put("count",count).put("ip",address).put("code",code).put("replies",replies).put("transfers", transfers)
                     .put("seconds",Math.max(0,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())));
             }
             return status.toString();
@@ -71,11 +82,19 @@ public final class NetworkProbe {
 
     synchronized void stop() {
         if (listener != null) try { listener.close(); } catch(IOException ignored) {}
+        if (client != null) try { client.close(); } catch(IOException ignored) {}
+        client = null;
         listener = null;
     }
 
     synchronized void begin(InetAddress ip, int seconds) throws IOException {
-        final String challenge = Integer.toString(1000 + new SecureRandom().nextInt(9000));
+        begin(ip,seconds,null);
+    }
+
+    private synchronized void begin(InetAddress ip, int seconds, PlaylistShare batch) throws IOException {
+        count = batch==null?0:batch.files.size();
+        int base = batch==null?1000:100000;
+        final String challenge = Integer.toString(base + new SecureRandom().nextInt(base*9));
         final ServerSocket server = new ServerSocket();
         try {
             server.setReuseAddress(true);
@@ -89,23 +108,29 @@ public final class NetworkProbe {
         listener = server;
         final long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
         deadline = end;
+        final Timer timer = new Timer(true);
+        timer.schedule(new TimerTask() {
+            public void run() { synchronized(NetworkProbe.this) { if(listener==server) stop(); } }
+        },seconds*1000L);
         new Thread(() -> {
             try {
                 while (!server.isClosed() && System.nanoTime() < end) {
                     try (Socket peer = server.accept()) {
+                        synchronized(this) { if(listener!=server) break; client=peer; }
                         peer.setSoTimeout(1500);
-                        if (answer(peer, server, challenge, end)) {
+                        if (answer(peer, server, challenge, end,batch)) {
                             synchronized (this) { if (listener == server) replies++; }
                         }
                     } catch (IOException ignored) { /* Idle timeout or disconnected client. */ }
                 }
             } finally {
+                timer.cancel();
                 try { server.close(); } catch(IOException ignored) {}
             }
         }, "runxera-probe").start();
     }
 
-    boolean answer(Socket peer, ServerSocket server, String pin, long end) throws IOException {
+    boolean answer(Socket peer, ServerSocket server, String pin, long end, PlaylistShare batch) throws IOException {
         InputStream in = new BufferedInputStream(peer.getInputStream());
         long limit = Math.min(end,System.nanoTime()+TimeUnit.SECONDS.toNanos(2));
         StringBuilder headers = new StringBuilder();
@@ -116,6 +141,12 @@ public final class NetworkProbe {
             int n = headers.length();
             if (n < 4 || c != 10 || !headers.substring(n-4).equals("\r\n\r\n")) continue;
             String request = headers.toString().split("\\r\\n",2)[0];
+            if (batch!=null) {
+                if (batch.serve(peer,server,request,pin,end)) {
+                    synchronized(this) { if(listener==server) transfers++; }
+                }
+                return false;
+            }
             if (request.matches("(GET|HEAD) /rx/tone[.]mp3(\\?[^ ]*)? HTTP/1\\.[01]") && audio!=null) {
                 byte[] data = audio;
                 String header = "HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: "

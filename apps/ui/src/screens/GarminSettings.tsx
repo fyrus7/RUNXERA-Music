@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { songCount } from "../format";
+import { useDownloads } from "../library/useDownloads";
 import { useLibrary } from "../library/useLibrary";
 import { NetworkTest } from "./NetworkTest";
 
@@ -19,6 +20,15 @@ export function GarminSettings() {
   const [chosen, setChosen] = useState(readSelection);
   const [failed, setFailed] = useState(false);
   const selected = state.playlists.filter((p) => chosen.includes(p.id));
+  const { list } = useDownloads();
+  const saved = new Map(
+    list.filter((d) => d.status.state === "done").map((d) => [d.track.id, d.track.title]),
+  );
+  const ids = new Set(selected.flatMap((p) => p.trackIds));
+  const tracks = Array.from(ids)
+    .filter((id) => saved.has(id))
+    .slice(0, 500)
+    .map((id) => ({ id, title: saved.get(id)?.slice(0, 48) ?? "Track" }));
   const change = (id: string, checked: boolean) => {
     const ids = selected.map((p) => p.id).filter((value) => value !== id);
     const next = checked ? [...ids, id] : ids;
@@ -32,7 +42,7 @@ export function GarminSettings() {
   };
   return (
     <>
-      <NetworkTest />
+      <NetworkTest tracks={tracks} />
       <section className="sound-section">
         <h3 className="sound-label">Control Phone</h3>
         <p className="hint">
@@ -43,7 +53,8 @@ export function GarminSettings() {
       <section className="sound-section">
         <h3 className="sound-label">Offline playlists · Forerunner 265</h3>
         <p className="hint">
-          Playlist choices stay on this phone. This test transfers only the built-in audio sample.
+          Choose playlists, then tap Share playlist above. The watch replaces its offline queue only
+          after all files arrive. Changes during a transfer apply next time.
         </p>
         {state.status === "loading" && <p className="hint">Loading playlists…</p>}
         {state.status === "error" && (

@@ -80,6 +80,9 @@ object MediaBridge {
                     return """{"error":"Test audio unavailable."}"""
                 }
             }
+            if (action.startsWith("share:")) {
+                return NetworkProbe.share(ip, java.io.File(app.filesDir, "looptone/data/downloads"), action.substring(6))
+            }
             return NetworkProbe.command(action, ip)
         }
 

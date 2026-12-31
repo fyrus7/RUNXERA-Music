@@ -27,7 +27,7 @@ class RxBuild {
     }
 
     public static void main(String[] args) throws Exception {
-        if (!Files.isRegularFile(Path.of("monkey.jungle"))) throw new Exception("Put both files beside monkey.jungle in garmin/rx-link.");
+        if (!Files.isRegularFile(Path.of("monkey.jungle"))) throw new Exception("Put both files beside monkey.jungle in garmin/rx-audio.");
         Path compiler = findCompiler(args);
         System.out.println("Compiler: " + compiler);
         Path key = Path.of(System.getenv("LOCALAPPDATA"), "RunxeraMusic", "rxlink.der");

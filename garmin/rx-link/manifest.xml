@@ -1,0 +1,8 @@
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+ <iq:application entry="RxApp" id="aa3549206f794c64902ec65db29ef873" launcherIcon="@Drawables.Icon" minSdkVersion="4.0.0" name="@Strings.Title" type="watch-app" version="1.0.0">
+  <iq:products><iq:product id="fr265"/></iq:products>
+  <iq:permissions><iq:uses-permission id="Communications"/></iq:permissions>
+  <iq:languages><iq:language>eng</iq:language></iq:languages>
+  <iq:barrels/>
+ </iq:application>
+</iq:manifest>

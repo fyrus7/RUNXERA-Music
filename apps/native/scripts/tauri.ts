@@ -64,6 +64,10 @@ function buildAndroid(): void {
   const android = JSON.parse(
     readFileSync(join(appDir, "src-tauri/tauri.android.conf.json"), "utf8"),
   );
+  if (process.env.RX_LINK_TEST === "1") {
+    android.identifier = "com.runxera.linktest";
+    android.productName = "RX Link Test";
+  }
   const config = JSON.stringify({ ...android, bundle: { resources: [] } });
   // Tauri's Android project is made on each machine (it holds this machine's paths). Looptone's
   // Android code is a plugin Tauri adds by itself (plugin/), except one app setting a plugin can't
@@ -106,16 +110,16 @@ function buildAndroid(): void {
 
 /** Tauri names the APK app-universal-release.apk: call it RUNXERA-Music-<version>.apk instead. */
 function nameApk(dir: string): void {
+  const prefix = process.env.RX_LINK_TEST === "1" ? "RX-Link-Test" : "RUNXERA-Music";
   const { version } = JSON.parse(
     readFileSync(join(appDir, "src-tauri/tauri.android.conf.json"), "utf8"),
   );
-  for (const file of readdirSync(dir))
-    if (file.startsWith("RUNXERA-Music-")) rmSync(join(dir, file));
+  for (const file of readdirSync(dir)) if (file.startsWith(`${prefix}-`)) rmSync(join(dir, file));
   for (const file of readdirSync(dir)) {
     // Keeps "-unsigned" when a release build had no signing key.
     const name = file
-      .replace(/^app-universal-release/, `RUNXERA-Music-${version}`)
-      .replace(/^app-universal-debug/, `RUNXERA-Music-${version}-debug`);
+      .replace(/^app-universal-release/, `${prefix}-${version}`)
+      .replace(/^app-universal-debug/, `${prefix}-${version}-debug`);
     if (name === file || !file.endsWith(".apk")) continue;
     renameSync(join(dir, file), join(dir, name));
     console.log(`APK: ${join(dir, name)}`);

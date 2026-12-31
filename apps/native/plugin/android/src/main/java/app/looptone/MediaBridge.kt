@@ -31,6 +31,21 @@ object MediaBridge {
 
     /** What the page calls. Its methods run on a background thread of the webview's. */
     private class PageSide {
+        @JavascriptInterface
+        fun probe(action: String, ip: String): String {
+            val app = context ?: return """{"error":"Open the app again."}"""
+            val permission = "android.permission.ACCESS_LOCAL_NETWORK"
+            if (action != "stop" && android.os.Build.VERSION.SDK_INT >= 37 &&
+                app.applicationInfo.targetSdkVersion >= 37 &&
+                app.checkSelfPermission(permission) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                if (action == "permission") main.post {
+                    (webView?.context as? android.app.Activity)?.requestPermissions(arrayOf(permission), 4519)
+                }
+                return """{"permission":true,"error":"Allow Local network access in Android, then tap Refresh."}"""
+            }
+            return NetworkProbe.command(action, ip)
+        }
+
         /** The page's first screen is there: the splash screen may go. */
         @JavascriptInterface
         fun shown() {

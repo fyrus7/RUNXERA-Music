@@ -1,0 +1,4 @@
+<resources>
+ <string id="Title">RX Link</string>
+ <bitmap id="Icon" filename="icon.png"/>
+</resources>

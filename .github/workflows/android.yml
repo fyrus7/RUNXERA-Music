@@ -10,6 +10,11 @@ on:
   push:
     branches: [android]
   workflow_dispatch:
+    inputs:
+      link_test:
+        description: "Install a separate RX Link test app (empty library)"
+        type: boolean
+        default: true
   workflow_call:
 jobs:
   apk:
@@ -65,6 +70,8 @@ jobs:
       # The job log needs a GitHub login to read; an error note on the run's page doesn't. So a
       # failed build puts the end of its output there.
       - name: Build the APK
+        env:
+          RX_LINK_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.link_test && '1' || '0' }}
         run: |
           set -o pipefail
           if ! pnpm android:build ${{ steps.sign.outputs.flags }} 2>&1 | tee "$RUNNER_TEMP/build.log"; then
@@ -74,6 +81,14 @@ jobs:
             echo "::error title=Android build failed::$note"
             exit 1
           fi
+      - name: Verify separate test application ID
+        if: github.event_name == 'workflow_dispatch' && inputs.link_test
+        run: |
+          set -euo pipefail
+          apk=$(find apps/native/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -print -quit)
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/rx-info.txt"
+          grep -F "package: name='com.runxera.linktest'" "$RUNNER_TEMP/rx-info.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: RUNXERA-Music-Android

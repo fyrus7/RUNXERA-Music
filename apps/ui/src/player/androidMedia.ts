@@ -10,7 +10,11 @@ export type AndroidMediaAction = "play" | "pause" | "next" | "previous";
 declare global {
   interface Window {
     /** Present inside the Android app. */
-    LooptoneAndroid?: { shown: () => void; update: (json: string) => void };
+    LooptoneAndroid?: {
+      probe?: (action: string, ip: string) => string;
+      shown: () => void;
+      update: (json: string) => void;
+    };
     /** What the Android app's media buttons call. */
     looptoneMedia?: (action: AndroidMediaAction) => void;
   }

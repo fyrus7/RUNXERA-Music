@@ -43,7 +43,10 @@ pub fn run() {
         .setup(|app| {
             // Keep Android WebView storage on a stable origin distinct from upstream Looptone.
             #[cfg(target_os = "android")]
-            let port = 4518_u16;
+            let port = match option_env!("RX_LINK_TEST") {
+                Some("1") => 4520_u16,
+                _ => 4518_u16,
+            };
             #[cfg(not(target_os = "android"))]
             let port = std::env::var("LOOPTONE_PORT")
                 .ok()

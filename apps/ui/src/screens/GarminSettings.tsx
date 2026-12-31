@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { songCount } from "../format";
 import { useLibrary } from "../library/useLibrary";
+import { NetworkTest } from "./NetworkTest";
 
 const key = "runxera.garmin.playlists.v1";
 
@@ -31,6 +32,7 @@ export function GarminSettings() {
   };
   return (
     <>
+      <NetworkTest />
       <section className="sound-section">
         <h3 className="sound-label">Control Phone</h3>
         <p className="hint">

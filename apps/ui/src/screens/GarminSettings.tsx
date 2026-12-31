@@ -2,7 +2,7 @@ import { useState } from "react";
 import { songCount } from "../format";
 import { useDownloads } from "../library/useDownloads";
 import { useLibrary } from "../library/useLibrary";
-import { NetworkTest } from "./NetworkTest";
+import { SmartSync } from "./NetworkTest";
 
 const key = "runxera.garmin.playlists.v1";
 
@@ -79,20 +79,12 @@ export function GarminSettings() {
           be omitted.
         </p>
       )}
-      <NetworkTest tracks={tracks} playlists={shared} />
       <section className="sound-section">
-        <h3 className="sound-label">Control Phone</h3>
+        <h3 className="sound-label">Offline playlists</h3>
         <p className="hint">
-          Start playback on your phone. On a Forerunner 165, open Music Controls. On a 265, hold
-          DOWN and choose Control Phone under Music Providers.
-        </p>
-      </section>
-      <section className="sound-section">
-        <h3 className="sound-label">Offline playlists · Forerunner 265</h3>
-        <p className="hint">
-          Select up to 20 playlists. Include all playlists you want to keep, then tap Share playlist
-          above. The watch replaces its offline playlists only after all files arrive. Changes
-          during a transfer apply next time.
+          Choose up to 20 playlists for a compatible Garmin music watch. Only downloaded songs can
+          sync. Include every playlist you want to keep. A completed sync replaces the selection on
+          the watch.
         </p>
         <p className="hint">
           Deleting music on the watch leaves your phone library unchanged. Uncheck a deleted
@@ -129,6 +121,14 @@ export function GarminSettings() {
             </>
           ))}
         {failed && <p role="alert">Could not save your selection. Check device storage.</p>}
+      </section>
+      <SmartSync tracks={tracks} playlists={shared} />
+      <section className="sound-section">
+        <h3 className="sound-label">Control Phone</h3>
+        <p className="hint">
+          Start music on your phone and open Music Controls on your paired watch. If prompted,
+          select Control Phone. This also works on watches with phone controls only.
+        </p>
       </section>
     </>
   );

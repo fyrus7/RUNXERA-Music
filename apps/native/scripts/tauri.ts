@@ -64,10 +64,6 @@ function buildAndroid(): void {
   const android = JSON.parse(
     readFileSync(join(appDir, "src-tauri/tauri.android.conf.json"), "utf8"),
   );
-  if (process.env.RX_LINK_TEST === "1") {
-    android.identifier = "com.runxera.linktest";
-    android.productName = "RX Link Test";
-  }
   const config = JSON.stringify({ ...android, bundle: { resources: [] } });
   // Tauri's Android project is made on each machine (it holds this machine's paths). Looptone's
   // Android code is a plugin Tauri adds by itself (plugin/), except one app setting a plugin can't
@@ -110,7 +106,7 @@ function buildAndroid(): void {
 
 /** Tauri names the APK app-universal-release.apk: call it RUNXERA-Music-<version>.apk instead. */
 function nameApk(dir: string): void {
-  const prefix = process.env.RX_LINK_TEST === "1" ? "RX-Link-Test" : "RUNXERA-Music";
+  const prefix = "RUNXERA-Music";
   const { version } = JSON.parse(
     readFileSync(join(appDir, "src-tauri/tauri.android.conf.json"), "utf8"),
   );

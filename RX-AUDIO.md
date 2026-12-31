@@ -1,19 +1,49 @@
-# RUNXERA Music 1.2.0 · Ujian audio FR265
+# RUNXERA Music untuk Garmin
 
-Patch untuk repo 1.1.1 (31 Disember 2026). Lesen asal AGPL-3.0 dikekalkan. Ujian menggunakan MP3 sintetik 540 Hz, 8 bip, 12 saat, stereo 44.1 kHz, 128 kbps. Tiada akses ke fail pengguna atau playlist melalui pelayan ujian. Gunakan Wi-Fi yang dipercayai.
+## Main muzik tanpa telefon
 
-## Telefon
+1. Gunakan ZIP yang sepadan dengan profil jam. Ikuti [panduan pemasangan](RUNXERA.md). Pada telefon, muat turun lagu yang anda dibenarkan salin dan masukkan ke dalam playlist.
+2. Buka Settings → Garmin Sync. Pilih semua playlist yang hendak disimpan pada jam. Hanya lagu yang selesai dimuat turun disertakan. Had 20 playlist dan 500 lagu unik, mengikut ruang tersedia.
+3. Gunakan Wi-Fi yang sama atau simpan hotspot telefon 2.4 GHz sebagai rangkaian Wi-Fi pada jam. Pilih alamat telefon dan tekan Share playlist. Gunakan rangkaian dipercayai kerana pemindahan HTTP tidak disulitkan. Biarkan skrin ini terbuka.
+4. Pada jam pilih RUNXERA Music → Sync playlist. Masukkan alamat IP dan PIN enam digit. UP dan DOWN menukar digit, START meneruskan dan BACK mengundur. Contohnya 192.168.1.9 dimasukkan sebagai 192.168.001.009. Jika IP sudah betul, tekan START untuk ke PIN.
+5. Tunggu pengesahan jam sebelum menekan Stop sharing. Jika ruang tidak cukup, semak Manage Music → Storage. Sambungkan fon telinga Bluetooth terus ke jam untuk playback offline.
 
-1. Ekstrak ke root repo, semak perubahan dan push. Pastikan apps/native/plugin/android/src/main/res/raw/rx_test.mp3 turut masuk ke Git.
-2. Di GitHub Actions pilih android → Run workflow dan tandakan Install a separate RX Link test app. Pasang APK RX-Link-Test 1.2.0. Jangan padam RUNXERA Music utama. Jika kunci debug bertukar, versi ujian lama mungkin perlu dinyahpasang dahulu, yang akan menghapuskan data app ujian tersebut.
-3. Buka Settings → Garmin Sync. Pastikan skrin menunjukkan FR265 · Offline audio test. Pilih Wi-Fi atau Hotspot, pilih IP telefon pada rangkaian itu dan tekan Start test. Kekalkan skrin ini sehingga selesai. Pelayan berhenti selepas 5 minit. Jangan jalankan dua pelayan ujian pada masa sama.
+Manage Music → Delete Playlist membuang salinan jam. Lagu yang masih digunakan playlist lain dikekalkan. Buang tanda playlist pada telefon jika tidak mahu ia kembali semasa sync seterusnya.
 
-## Jam
+## Kawal telefon
 
-1. Dalam garmin/rx-audio, jalankan Build-FR265.cmd dengan SDK dan JDK yang sama. Copy bin/RXAUDIO.PRG ke GARMIN/APPS melalui USB. Putuskan USB. RX Link yang lama boleh kekal pada jam.
-2. Buka Music Providers → RUNXERA Music. Cari Download test melalui menu penyedia atau library. Gunakan rangkaian yang sama seperti ujian kod. Masukkan IP dengan UP/DOWN dan START, misalnya 192.168.001.008 untuk 192.168.1.8. Tekan START sekali lagi untuk sync. Jika diminta, sahkan sync. Kod RX Link hanya untuk aplikasi lama.
-3. Pastikan telefon menunjukkan MP3 sent dan buka semula menu penyedia untuk melihat Offline ready. Jika gagal, catat status jam dan telefon. MP3 sent hanya mengesahkan pelayan selesai menulis data.
-4. Tekan Stop test, matikan telefon, sambung earphone Bluetooth ke jam. Pilih Play offline dan tekan Play jika perlu. Mulakan dengan volume perlahan. Ujian lulus jika kedengaran lapan bip. Cuba semula selepas membuka semula penyedia.
-5. Jika tiada Play offline, catat mesej bawah Download test, contohnya Status -1002 atau No audio ref. Jika menu tiada langsung, semak nama PRG dan hasil build fr265. Simpan fail kunci .der secara peribadi.
+Mainkan lagu di Android dan pilih Music Controls atau Control Phone pada jam yang dipasangkan. Untuk Forerunner 165 biasa gunakan cara ini sahaja. Profil fr165m khusus untuk Forerunner 165 Music.
 
-Versi ini khusus untuk satu sampel. Belum menyokong pemindahan playlist. APK Android dan kompilasi khusus profil FR265 perlu dibuat di GitHub Actions dan komputer Windows masing-masing.
+## Profil sasaran SDK 9.3.1
+
+Setiap baris menunjukkan profil binaan Garmin. Sesetengah profil dikongsi beberapa model. Semak model dan varian dengan SDK Manager. Senarai ini belum disahkan melalui ujian fizikal v1.6.0.
+
+| Profil | Model mengikut SDK |
+| --- | --- |
+| `enduro3` | Enduro™ 3 |
+| `epix2` | epix™ (Gen 2) / quatix® 7 Sapphire |
+| `epix2pro42mm` | epix™ Pro (Gen 2) 42mm |
+| `epix2pro47mm` | epix™ Pro (Gen 2) 47mm / quatix® 7 Pro |
+| `epix2pro51mm` | epix™ Pro (Gen 2) 51mm / D2™ Mach 1 Pro / tactix® 7 – AMOLED Edition |
+| `fenix7` | fēnix® 7 / quatix® 7 |
+| `fenix7pro` | fēnix® 7 Pro |
+| `fenix7s` | fēnix® 7S |
+| `fenix7spro` | fēnix® 7S Pro |
+| `fenix7x` | fēnix® 7X / tactix® 7 / quatix® 7X Solar / Enduro™ 2 |
+| `fenix7xpro` | fēnix® 7X Pro |
+| `fenix843mm` | fēnix® 8 43mm |
+| `fenix847mm` | fēnix® 8 47mm / 51mm / tactix® 8 47mm / 51mm / quatix® 8 47mm / 51mm |
+| `fenix8pro47mm` | fēnix® 8 Pro 47mm / 51mm / MicroLED / quatix® 8 Pro 47mm / 51mm |
+| `fenix8solar47mm` | fēnix® 8 Solar 47mm |
+| `fenix8solar51mm` | fēnix® 8 Solar 51mm / tactix® 8 Solar 51mm |
+| `fenixe` | fēnix® E |
+| `fr165m` | Forerunner® 165 Music |
+| `fr255m` | Forerunner® 255 Music |
+| `fr255sm` | Forerunner® 255s Music |
+| `fr265` | Forerunner® 265 |
+| `fr265s` | Forerunner® 265s |
+| `fr57042mm` | Forerunner® 570 42mm |
+| `fr57047mm` | Forerunner® 570 47mm |
+| `fr955` | Forerunner® 955 / Solar |
+| `fr965` | Forerunner® 965 |
+| `fr970` | Forerunner® 970 |

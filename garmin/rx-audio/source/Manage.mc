@@ -79,7 +79,7 @@ function clearPlayChoice() {
     Storage.deleteValue("stats");
     Storage.deleteValue("until");
     Storage.deleteValue("pin");
-    mark("result","Local changes");
+    mark("syncStatus","Local changes");
 }
 
 function sizeText(bytes) {
@@ -145,7 +145,7 @@ function pickPlaylist() {
 }
 function askDelete(index) {
     var title="All RUNXERA?";
-    var detail="Incl. test + partial";
+    var detail="All saved audio";
     if (index>=0) {
         var groups=playlists();
         var plan=removalPlan(catalog(),groups,index,queue());

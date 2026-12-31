@@ -1,4 +1,3 @@
-import Toybox.System;
 import Toybox.Application;
 import Toybox.Application.Storage;
 import Toybox.Communications;
@@ -10,8 +9,7 @@ import Toybox.Media;
 class RxApp extends Application.AudioContentProviderApp {
     function initialize() { AudioContentProviderApp.initialize(); }
     function getContentDelegate(args) {
-        var alt = args instanceof Dictionary && args["restart"]==true;
-        var delegate=new ToneDelegate(alt);
+        var delegate=new ToneDelegate();
         if (args instanceof Dictionary && args["seek"] instanceof Number) {
             delegate.iter.restore(args);
         }
@@ -22,7 +20,7 @@ class RxApp extends Application.AudioContentProviderApp {
     function getSyncConfigurationView() { return menu(); }
     function getPlaybackConfigurationView() { return menu(); }
     function menu() {
-        var result=Storage.getValue("result");
+        var result=Storage.getValue("syncStatus");
         var menu = new WatchUi.Menu2({:title=>"RUNXERA Music"});
         var tracks=queue();
         var active=nowSession();
@@ -40,28 +38,17 @@ class RxApp extends Application.AudioContentProviderApp {
                 menu.addItem(new WatchUi.MenuItem("Restart list","From first track",:fromStart,null));
             }
         }
-        menu.addItem(new WatchUi.MenuItem("Sync playlist",result instanceof String ? result : "IP + PIN",:sync,null));
+        menu.addItem(new WatchUi.MenuItem("Sync playlist",result instanceof String ? result : "Wi-Fi or hotspot",:sync,null));
         menu.addItem(new WatchUi.MenuItem("Manage Music",tracks.size().toString()+" tracks",:manage,null));
-        var item=loadSample();
-        if (item!=null) {
-            menu.addItem(new WatchUi.MenuItem(tracks.size()>0?"Play test":"Play offline","Cached MP3",:sample,null));
-            menu.addItem(new WatchUi.MenuItem("Restart at 0","Alternate player",:restart,null));
-        }
-        menu.addItem(new WatchUi.MenuItem("Download test","Test MP3",:download,null));
-        menu.addItem(new WatchUi.MenuItem("Diagnostics","Audio 1.5.1",:info,null));
         return [menu,new ToneMenu()];
     }
 }
 
-// Small, bounded diagnostics. A logging failure must not stop playback.
+// A preference write failure must not interrupt playback.
 function mark(key,value) {
     try {
         if (Storage.getValue(key)!=value) { Storage.setValue(key,value); }
-    } catch(e) { System.println(value); }
-}
-function statusText(key) {
-    var v=Storage.getValue(key);
-    return v instanceof String ? v : "-";
+    } catch(e) {}
 }
 function fetchRef(ref) {
     try { return Media.getCachedContentObj(ref); }
@@ -140,23 +127,20 @@ function showPlayer() {
                 if (active[5] && age>0 && age<900) { sec+=age; }
                 savedOrder=active[6];
             }
-            launch(active[1],i,{"restart"=>false,"seek"=>sec,"id"=>active[0],"order"=>savedOrder});
+            launch(active[1],i,{"seek"=>sec,"id"=>active[0],"order"=>savedOrder});
             return;
         }
     }
     startTracks(-1,0);
 }
 function startTracks(group,position) {
-    launch(group,position,{"restart"=>false});
+    launch(group,position,{});
 }
 function launch(group,position,args) {
     try {
-        Storage.setValue("sample",false);
         Storage.setValue("choice",[group,position]);
-        mark("stage","Requested");
         Media.startPlayback(args);
     } catch(e) {
-        mark("stage","Start error");
         if (WatchUi has :showToast) { WatchUi.showToast("Playback failed",null); }
     }
 }
@@ -198,49 +182,11 @@ class PlaylistKeys extends WatchUi.Menu2InputDelegate {
     }
     function onBack() { WatchUi.popView(WatchUi.SLIDE_DOWN); }
 }
-function loadSample() {
-    var id=Storage.getValue("track");
-    if (id!=null) {
-        try {
-            var saved=fetchRef(new Media.ContentRef(id,Media.CONTENT_TYPE_AUDIO));
-            if (saved!=null) { mark("lookup","Cache OK"); return saved; }
-        } catch(e) { mark("lookup","ID error"); }
-    }
-    if (Storage.getValue("multi")!=null) { return null; }
-    try {
-        var refs=Media.getContentRefIter({:contentType=>Media.CONTENT_TYPE_AUDIO});
-        for (var i=0; refs!=null && i<10; ++i) {
-            var ref=refs.next();
-            if (ref==null) { break; }
-            var item=fetchRef(ref);
-            if (item!=null) {
-                mark("track",ref.getId());
-                mark("lookup","Recovered");
-                return item;
-            }
-        }
-        mark("lookup",id==null?"Empty":"Missing");
-    } catch(e) { mark("lookup","Read error"); }
-    return null;
-}
 class ToneMenu extends WatchUi.Menu2InputDelegate {
     function initialize() { Menu2InputDelegate.initialize(); }
     function onSelect(item) {
         var key=item.getId();
         if (key==:manage) { manageScreen(); return; }
-        if (key==:info) {
-            var menu=new WatchUi.Menu2({:title=>"Audio 1.5.1"});
-            menu.addItem(new WatchUi.ToggleMenuItem("Menu Play/Pause","Next playback",:menuPause,Storage.getValue("menuPause")==true,null));
-            var free=freeAudio();
-            menu.addItem(new WatchUi.MenuItem("Audio free",free==null?"Unknown":(free/1048576).toString()+" MiB",:noop,null));
-            menu.addItem(new WatchUi.MenuItem("Smart Sync",statusText("stats"),:noop,null));
-            menu.addItem(new WatchUi.MenuItem("Cache",statusText("lookup"),:noop,null));
-            menu.addItem(new WatchUi.MenuItem("Player",statusText("stage"),:noop,null));
-            menu.addItem(new WatchUi.MenuItem("Event",statusText("event"),:noop,null));
-            menu.addItem(new WatchUi.MenuItem("Sync",statusText("result"),:noop,null));
-            WatchUi.pushView(menu,new InfoKeys(),WatchUi.SLIDE_UP);
-            return;
-        }
         if (key==:lists) {
             var names=new WatchUi.Menu2({:title=>"Playlists"});
             var groups=playlists();
@@ -258,37 +204,18 @@ class ToneMenu extends WatchUi.Menu2InputDelegate {
             startTracks(active==null ? -1 : active[1],0);
             return;
         }
-        if (key==:restart || key==:sample) {
-            forgetSession();
-            Storage.setValue("sample",true);
-            mark("stage","Requested");
-            mark("event","No event");
-            try { Media.startPlayback({"restart"=>key==:restart}); }
-            catch(e) { mark("stage","Start error"); }
-            return;
-        }
-        var screen = new RxScreen(key==:sync);
+        if (key!=:sync) { return; }
+        var screen = new RxScreen();
         WatchUi.pushView(screen,new Controls(screen),WatchUi.SLIDE_UP);
     }
 }
 
-class InfoKeys extends WatchUi.Menu2InputDelegate {
-    function initialize() { Menu2InputDelegate.initialize(); }
-    function onSelect(item) {
-        if (item instanceof WatchUi.ToggleMenuItem && item.getId()==:menuPause) {
-            Storage.setValue("menuPause",item.isEnabled());
-        }
-    }
-    function onBack() { WatchUi.popView(WatchUi.SLIDE_DOWN); }
-}
 class RxScreen extends WatchUi.View {
     var digits = [1,9,2,1,6,8,0,0,1,0,0,1];
     var cursor = 12;
     var note = "";
-    var playlist;
     var pin=[0,0,0,0,0,0];
-    function initialize(syncMode) {
-        playlist=syncMode;
+    function initialize() {
         View.initialize();
         var last = Storage.getValue("digits");
         if (last instanceof Array && last.size()==12) { digits=last; }
@@ -311,7 +238,7 @@ class RxScreen extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE,Graphics.COLOR_BLACK);
         dc.clear();
         var pink = 0xff4e6b;
-        line(dc,12,"RX AUDIO",Graphics.FONT_SMALL,pink);
+        line(dc,10,"RUNXERA",Graphics.FONT_SMALL,pink);
         if (cursor>12) {
             line(dc,27,"Playlist PIN",Graphics.FONT_SMALL,Graphics.COLOR_WHITE);
             for (var k=0;k<6;k++) {
@@ -322,13 +249,16 @@ class RxScreen extends WatchUi.View {
             line(dc,72,cursor==18?"START  sync":"START  next",Graphics.FONT_XTINY,pink);
         } else if (cursor<12) {
             line(dc,25,"Phone IPv4",Graphics.FONT_XTINY,Graphics.COLOR_LT_GRAY);
-            var step=dc.getWidth()/18;
+            var step=dc.getWidth()/17;
+            var font=Graphics.FONT_MEDIUM;
+            if (dc.getTextWidthInPixels("0",font)>step) { font=Graphics.FONT_SMALL; }
+            if (dc.getTextWidthInPixels("0",font)>step) { font=Graphics.FONT_XTINY; }
             for (var i=0;i<12;i++) {
                 var x=dc.getWidth()/2 + (i+i/3-7)*step;
                 dc.setColor(i==cursor?pink:Graphics.COLOR_WHITE,Graphics.COLOR_TRANSPARENT);
-                dc.drawText(x,dc.getHeight()*39/100,Graphics.FONT_MEDIUM,digits[i].toString(),Graphics.TEXT_JUSTIFY_CENTER);
+                dc.drawText(x,dc.getHeight()*39/100,font,digits[i].toString(),Graphics.TEXT_JUSTIFY_CENTER);
                 if (i%3==2 && i!=11) {
-                    dc.drawText(x+step,dc.getHeight()*39/100,Graphics.FONT_MEDIUM,".",Graphics.TEXT_JUSTIFY_CENTER);
+                    dc.drawText(x+step,dc.getHeight()*39/100,font,".",Graphics.TEXT_JUSTIFY_CENTER);
                 }
             }
             line(dc,57,"UP / DOWN  digit",Graphics.FONT_XTINY,Graphics.COLOR_LT_GRAY);
@@ -336,10 +266,9 @@ class RxScreen extends WatchUi.View {
             line(dc,77,"BACK  prev",Graphics.FONT_XTINY,Graphics.COLOR_WHITE);
         } else {
             line(dc,28,address(),Graphics.FONT_SMALL,Graphics.COLOR_WHITE);
-            var result=Storage.getValue("result");
-            var msg=note.length()>0?note:playlist?"Playlist":(result instanceof String?result:"Ready");
+            var msg=note.length()>0?note:"Smart Sync";
             line(dc,44,msg,Graphics.FONT_MEDIUM,pink);
-            line(dc,63,playlist?"START  PIN":"START  sync",Graphics.FONT_XTINY,Graphics.COLOR_WHITE);
+            line(dc,63,"START  PIN",Graphics.FONT_XTINY,Graphics.COLOR_WHITE);
             line(dc,73,"UP  edit IP",Graphics.FONT_XTINY,Graphics.COLOR_LT_GRAY);
         }
     }
@@ -367,29 +296,27 @@ class Controls extends WatchUi.BehaviorDelegate {
         if (screen.cursor<12) {
             screen.cursor++;
             if (screen.cursor==12) {
-                Storage.deleteValue("result");
+                Storage.deleteValue("syncStatus");
                 if (!screen.valid()) { screen.note="Invalid IP"; }
             }
         } else if (!screen.valid()) {
             screen.cursor=0;
             screen.note="";
         } else {
-            if (screen.playlist && screen.cursor<18) {
+            if (screen.cursor<18) {
                 screen.cursor++;
                 WatchUi.requestUpdate();
                 return true;
             }
             var code="";
-            if (screen.playlist) {
-                for (var k=0;k<6;k++) { code+=screen.pin[k].toString(); }
-            }
+            for (var k=0;k<6;k++) { code+=screen.pin[k].toString(); }
             Storage.setValue("pin",code);
             Storage.setValue("digits",screen.digits);
             Storage.setValue("host",screen.address());
-            Storage.setValue("result","Waiting Wi-Fi");
+            Storage.setValue("syncStatus","Waiting Wi-Fi");
             Storage.setValue("until",Toybox.Time.now().value()+300);
             try { Communications.startSync(); }
-            catch (e) { Storage.setValue("result","Sync failed"); Storage.deleteValue("until"); }
+            catch (e) { Storage.setValue("syncStatus","Sync failed"); Storage.deleteValue("until"); Storage.deleteValue("pin"); screen.cursor=12; screen.note="Sync failed"; }
         }
         WatchUi.requestUpdate();
         return true;
@@ -398,7 +325,6 @@ class Controls extends WatchUi.BehaviorDelegate {
 class RxSync extends Communications.SyncDelegate {
     var done=false;
     var base="";
-    var batch=false;
     var phase="";
     var path="";
     var attempts=0;
@@ -430,15 +356,12 @@ class RxSync extends Communications.SyncDelegate {
         var code=Storage.getValue("pin");
         Storage.deleteValue("pin");
         var ip=Storage.getValue("host");
-        if (!(ip instanceof String) || !(code instanceof String)) { finish("Start on watch",false); return; }
+        if (!(ip instanceof String) || !(code instanceof String) || code.length()!=6) { finish("Enter PIN",false); return; }
         base="http://"+ip+":4519/rx/";
-        batch=code.length()==6;
         try {
             Communications.notifySyncProgress(1);
-            if (batch) {
-                base+=code+"/";
-                request("Hello","hello");
-            } else { inventory(); audio(); }
+            base+=code+"/";
+            request("Hello","hello");
         } catch(e) { finish("Start failed",false); }
     }
     function inventory() {
@@ -456,7 +379,6 @@ class RxSync extends Communications.SyncDelegate {
         sendJson();
     }
     function sendJson() {
-        mark("result",phase+" "+(cursor+1).toString());
         Communications.makeWebRequest(base+path,null,{
             :method=>Communications.HTTP_REQUEST_METHOD_GET,
             :responseType=>Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
@@ -475,23 +397,23 @@ class RxSync extends Communications.SyncDelegate {
         try {
             if (retry(status)) { sendJson(); return; }
             if (status!=200) {
-                finish(status==404?"Check IP/PIN":phase+" "+status.toString(),false);
+                finish(status==404?"Check IP/PIN":"Check Wi-Fi",false);
                 return;
             }
-            if (!(data instanceof Dictionary)) { finish("Bad "+phase,false); return; }
+            if (!(data instanceof Dictionary)) { finish("Retry sync",false); return; }
             if ("Hello".equals(phase)) { setup(data); }
             else if ("Page".equals(phase)) {
                 page=data["songs"];
-                if (!(page instanceof Array) || page.size()!=((total-cursor)>8?8:total-cursor)) { finish("Bad page",false); return; }
+                if (!(page instanceof Array) || page.size()!=((total-cursor)>8?8:total-cursor)) { finish("Retry sync",false); return; }
                 block=[];
                 advance();
             } else if ("MP3".equals(phase)) { prepared(data["bytes"]); }
             else if ("List".equals(phase)) { acceptGroup(data); }
             else if ("Save".equals(phase)) {
-                if (data["ok"]!=1) { finish("Bad commit",false); return; }
+                if (data["ok"]!=1) { finish("Retry sync",false); return; }
                 commit();
             }
-        } catch(e) { finish(phase+" error",false); }
+        } catch(e) { finish("Sync failed",false); }
     }
     function scanBank(slot,count,load,protect) {
         // Offline deletion keeps stable row numbers for playlists in this bank.
@@ -523,7 +445,7 @@ class RxSync extends Communications.SyncDelegate {
     function discard(id) {
         if (retained[id.toString()]==true || id.equals(Storage.getValue("track"))) { return; }
         try { Media.deleteCachedItem(new Media.ContentRef(id,Media.CONTENT_TYPE_AUDIO)); }
-        catch(e) { mark("lookup","Cleanup skipped"); }
+        catch(e) {  }
     }
     function setup(data) {
         total=data["n"];
@@ -531,7 +453,7 @@ class RxSync extends Communications.SyncDelegate {
         revision=data["r"];
         if (data["v"]!=2 || !(total instanceof Number) || total<1 || total>500 ||
             !(groupTotal instanceof Number) || groupTotal<1 || groupTotal>20 ||
-            !(revision instanceof String) || revision.length()!=32) { finish("Bad header",false); return; }
+            !(revision instanceof String) || revision.length()!=32) { finish("Retry sync",false); return; }
         Communications.notifySyncProgress(2);
         Storage.setValue("multi",true);
         prior=catalog();
@@ -563,7 +485,7 @@ class RxSync extends Communications.SyncDelegate {
             if (!(song instanceof Dictionary) || !(song["k"] instanceof String) || song["k"].length()!=32 ||
                 !(song["t"] instanceof String) || song["t"].length()>192 ||
                 !(song["a"] instanceof String) || song["a"].length()>160 ||
-                !(song["b"] instanceof String) || song["b"].length()>144) { finish("Bad track",false); return; }
+                !(song["b"] instanceof String) || song["b"].length()>144) { finish("Retry sync",false); return; }
             var id=known[song["k"]];
             if (id!=null && fetchRef(new Media.ContentRef(id,Media.CONTENT_TYPE_AUDIO))!=null) {
                 appendRow(id);
@@ -583,7 +505,7 @@ class RxSync extends Communications.SyncDelegate {
         if (!(bytes instanceof Number) || bytes<0) { finish("See phone",false); return; }
         if (bytes==0) {
             polls++;
-            if (polls>250) { finish("MP3 timeout",false); return; }
+            if (polls>250) { finish("Check phone",false); return; }
             Communications.notifySyncProgress(3+cursor*87/total);
             request("MP3","ready/"+cursor.toString());
             return;
@@ -595,15 +517,14 @@ class RxSync extends Communications.SyncDelegate {
     }
     function full() {
         // Never replace an existing playable library with an incomplete one.
-        if (cursor==0 || (prior!=null && queue().size()>0) || legacyRows().size()>0) { finish("Audio full",false); return; }
+        if (cursor==0 || (prior!=null && queue().size()>0) || legacyRows().size()>0) { finish("Storage full",false); return; }
         limited=true;
         savePage();
         beginGroups();
     }
     function audio() {
         phase="Audio";
-        mark("result",batch?"File "+(cursor+1).toString()+"/"+total.toString():"Test MP3");
-        Communications.makeWebRequest(base+(batch?"audio/"+cursor.toString()+".mp3":"tone.mp3"),null,{
+        Communications.makeWebRequest(base+"audio/"+cursor.toString()+".mp3",null,{
             :method=>Communications.HTTP_REQUEST_METHOD_GET,
             :responseType=>Communications.HTTP_RESPONSE_CONTENT_TYPE_AUDIO,
             :mediaEncoding=>Media.ENCODING_MP3
@@ -616,8 +537,8 @@ class RxSync extends Communications.SyncDelegate {
         if (done) { return; }
         try {
             if (retry(status)) { audio(); return; }
-            if (batch && status==Communications.STORAGE_FULL) { full(); return; }
-            if (status!=200) { finish("Audio "+status.toString(),false); return; }
+            if (status==Communications.STORAGE_FULL) { full(); return; }
+            if (status!=200) { finish("Check phone",false); return; }
             var ref=data instanceof Media.ContentRef ? data : null;
             if (data instanceof Media.Content) { ref=data.getContentRef(); }
             if (ref==null) {
@@ -628,22 +549,15 @@ class RxSync extends Communications.SyncDelegate {
                     if (refs[x.getId().toString()]!=true) { ref=x; break; }
                 }
             }
-            if (ref==null || fetchRef(ref)==null) { finish("Check cache",false); return; }
+            if (ref==null || fetchRef(ref)==null) { finish("Check storage",false); return; }
             var id=ref.getId();
             refs[id.toString()]=true;
-            if (!batch) {
-                var old=Storage.getValue("track");
-                Storage.setValue("track",id);
-                if (old!=null && !id.equals(old)) { discard(old); }
-                finish("Offline ready",true);
-                return;
-            }
             appendRow(id);
             savePage();
             added++;
             Communications.notifySyncProgress(3+cursor*87/total);
             advance();
-        } catch(e) { finish("Cache error",false); }
+        } catch(e) { finish("Save failed",false); }
     }
     function beginGroups() {
         amount=cursor;
@@ -654,11 +568,11 @@ class RxSync extends Communications.SyncDelegate {
         var name=data["n"];
         var ids=data["i"];
         if (!(name instanceof String) || name.length()>144 || !(ids instanceof Array) || ids.size()>total) {
-            finish("Bad list",false); return;
+            finish("Retry sync",false); return;
         }
         var keep=[];
         for (var i=0;i<ids.size();i++) {
-            if (!(ids[i] instanceof Number) || ids[i]<0 || ids[i]>=total) { finish("Bad index",false); return; }
+            if (!(ids[i] instanceof Number) || ids[i]<0 || ids[i]>=total) { finish("Retry sync",false); return; }
             if (ids[i]<amount) { keep.add(ids[i]); }
         }
         if (keep.size()>0) {
@@ -676,22 +590,20 @@ class RxSync extends Communications.SyncDelegate {
         try {
             Storage.deleteValue("stage15");
             Storage.setValue("choice",[-1,0]);
-            mark("sample",false);
             forgetSession();
-            mark("stats","New "+added.toString()+" Kept "+reused.toString());
             if (prior!=null) { scanBank(prior["bank"],prior["n"],false,false); }
             else {
                 var old=legacyRows();
                 for (var i=0;i<old.size();i++) { discard(old[i][0]); }
                 Storage.deleteValue("queue");
             }
-        } catch(e) { mark("lookup","Cleanup skipped"); }
+        } catch(e) {  }
         finish((limited?"Full ":"Ready ")+amount.toString(),true);
     }
     function finish(msg,ok) {
         if (done) { return; }
         done=true;
-        mark("result",msg);
+        mark("syncStatus",msg);
         if (ok) { Communications.notifySyncProgress(100); }
         Communications.notifySyncComplete(ok?null:msg);
     }
@@ -700,19 +612,16 @@ class RxSync extends Communications.SyncDelegate {
         done=true;
         Storage.deleteValue("until");
         Communications.cancelAllRequests();
-        mark("result","Stop "+phase);
+        mark("syncStatus","Sync stopped");
         Communications.notifySyncComplete(null);
     }
 }
 
 class ToneDelegate extends Media.ContentDelegate {
     var iter;
-    var alternate;
-    function initialize(alt) {
+    function initialize() {
         ContentDelegate.initialize();
-        alternate=alt;
-        mark("stage",alt?"Restart":"Native");
-        iter=new ToneIterator(alt);
+        iter=new ToneIterator();
     }
     function getContentIterator() { return iter; }
     function resetContentIterator() {
@@ -730,31 +639,19 @@ class ToneDelegate extends Media.ContentDelegate {
     function onSong(id,event,position) {
         iter.songEvent(id,event);
         try { iter.recordSession(id,event,position); }
-        catch(e) { mark("stage","Session error"); }
-        var name="Event "+event.toString();
-        if (event==Media.SONG_EVENT_START) { name="Start"; }
-        else if (event==Media.SONG_EVENT_RESUME) { name="Resume"; }
-        else if (event==Media.SONG_EVENT_PAUSE) { name="Pause"; }
-        else if (event==Media.SONG_EVENT_PLAYBACK_NOTIFY) { name="Playing"; }
-        else if (event==Media.SONG_EVENT_COMPLETE) { name="Complete"; }
-        else if (event==Media.SONG_EVENT_STOP) { name="Stop"; }
-        mark("event",name+" "+position.toString()+"s");
+        catch(e) {  }
     }
 }
 class ToneIterator extends Media.ContentIterator {
-    var alternate;
     var sourceGroup=-1;
-    function initialize(alt) {
+    function initialize() {
         ContentIterator.initialize();
-        alternate=alt;
-        if (!alt && Storage.getValue("sample")!=true) {
-            var choice=Storage.getValue("choice");
-            if (choice instanceof Array && choice.size()==2) {
-                sourceGroup=choice[0];
-                rows=rowsFor(sourceGroup);
-                if (choice[1]>=0 && choice[1]<rows.size()) { pos=choice[1]; }
-            } else { rows=queue(); }
-        }
+        var choice=Storage.getValue("choice");
+        if (choice instanceof Array && choice.size()==2) {
+            sourceGroup=choice[0];
+            rows=rowsFor(sourceGroup);
+            if (choice[1]>=0 && choice[1]<rows.size()) { pos=choice[1]; }
+        } else { rows=queue(); }
         if (rows.size()>0) {
             var saved=Storage.getValue("repeatMode");
             if (saved==Media.REPEAT_MODE_ONE || saved==Media.REPEAT_MODE_ALL) { mode=saved; }
@@ -857,7 +754,7 @@ class ToneIterator extends Media.ContentIterator {
             if (row.size()>3 && row[3].length()>0) { meta.album=row[3]; }
             meta.trackNumber=order[n]+1;
             item.setMetadata(meta);
-        } catch(e) { mark("stage","Metadata error"); }
+        } catch(e) {  }
         return item;
     }
     function move(by) {
@@ -873,31 +770,14 @@ class ToneIterator extends Media.ContentIterator {
                 var seek=offset;
                 offset=0;
                 try { return new Media.ActiveContent(cached.getContentRef(),cached.getMetadata(),seek); }
-                catch(e) { mark("stage","Seek error"); }
+                catch(e) {  }
             }
             return cached;
         }
-        var item=loadSample();
-        if (item==null) { mark("stage","No track"); return null; }
-        if (alternate) {
-            try {
-                var meta=new Media.ContentMetadata();
-                meta.artist="RUNXERA Music";
-                meta.title="Offline test";
-                meta.album="FR265";
-                meta.genre="Test";
-                meta.trackNumber=1;
-                var active=new Media.ActiveContent(item.getContentRef(),meta,Media.PLAYBACK_POSITION_START);
-                mark("stage","At zero");
-                return active;
-            } catch(e) { mark("stage","Alt failed"); return item; }
-        }
-        mark("stage","MP3 handed off");
-        return item;
+        return null;
     }
     function getPlaybackProfile() {
         var p=new Media.PlaybackProfile();
-        // First control is the shortcut on FR265. Leave UP to the native player.
         var controls=[];
         if (rows.size()>1) {
             controls.add(Media.PLAYBACK_CONTROL_NEXT);
@@ -907,9 +787,6 @@ class ToneIterator extends Media.ContentIterator {
         if (rows.size()>1) {
             controls.add(Media.PLAYBACK_CONTROL_SHUFFLE);
             controls.add(Media.PLAYBACK_CONTROL_PREVIOUS);
-        }
-        if (Storage.getValue("menuPause")==true) {
-            controls.add(Media.PLAYBACK_CONTROL_PLAYBACK);
         }
         p.playbackControls=controls;
         p.attemptSkipAfterThumbsDown=false;

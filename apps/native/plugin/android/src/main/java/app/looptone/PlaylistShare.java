@@ -76,7 +76,7 @@ final class PlaylistShare {
                         throw new IOException("Download changed. Start sharing again.");
                     encoder.encode(source,temp);
                     if(temp.length()<417 || temp.length()>Integer.MAX_VALUE) throw new IOException("Invalid MP3 length");
-                } catch(Exception e) { error="Track "+(n+1)+" · "+e.getMessage(); }
+                } catch(Exception e) { error="Cannot prepare track "+(n+1)+". Check downloads and free space."; }
                 synchronized(PlaylistShare.this) {
                     if(closed || error!=null) temp.delete();
                     failure=error;
@@ -185,7 +185,7 @@ final class PlaylistShare {
                 answer.put("v",2).put("n",files.size()).put("g",lists.length()).put("r",revision);
                 summary="Watch connected · checking library";
             } else if(path.equals("list")) {
-                summary="Update the watch to RUNXERA 1.5.1";
+                summary="Update RUNXERA Music on your watch";
                 return reject(socket);
             } else if(page>=0) {
                 JSONArray rows=new JSONArray();
@@ -205,7 +205,7 @@ final class PlaylistShare {
                 summary="Sending "+(track+1)+"/"+files.size();
             } else if(path.equals("commit")) {
                 answer.put("ok",1);
-                summary="Index sent · check Ready on the watch";
+                summary="Playlists sent · confirm on your watch";
             } else return reject(socket);
         } catch(Exception e) { throw new IOException(e); }
         owner=socket.getInetAddress();

@@ -2,14 +2,13 @@ package app.looptone;
 
 import java.io.*;
 import java.net.*;
-import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** One temporary listener for either public test audio or a PIN-protected selection. */
+/** One temporary listener for a PIN-protected selection. */
 public final class NetworkProbe {
     private static final int PORT = 4519;
     private static final NetworkProbe INSTANCE = new NetworkProbe();
@@ -50,7 +49,7 @@ public final class NetworkProbe {
             } catch (Exception ex) {
                 synchronized(this) {
                     if (worker==Thread.currentThread()) {
-                        problem=ex instanceof IOException && ex.getMessage()!=null ? ex.getMessage() : "Preparation failed. Check downloads and try again.";
+                        problem=ex instanceof SocketException ? "Check Wi-Fi and local network access, then refresh." : "Could not prepare music. Check downloads and free space, then retry.";
                         worker=null;
                         preparing=null;
                     }
@@ -60,12 +59,7 @@ public final class NetworkProbe {
         worker.start();
         return run("status","");
     }
-    private volatile int replies;
     private volatile int transfers;
-    private static volatile byte[] audio;
-    static void installTone(byte[] data) {
-        if (data.length > 0 && data.length < 300000) audio = data;
-    }
     private String address, code;
 
     static Map<String,String> interfaces() throws SocketException {
@@ -87,20 +81,13 @@ public final class NetworkProbe {
         return INSTANCE.run(action, ip);
     }
 
-    private String run(String action, String ip) { return run(action,ip,null); }
-
-    private synchronized String run(String action, String ip, PlaylistShare batch) {
+    private synchronized String run(String action, String ip) {
         try {
             if ("stop".equals(action)) stop();
             if (current!=null && current.lastContact>0) deadline=current.lastContact+TimeUnit.MINUTES.toNanos(15);
             if (listener != null && (listener.isClosed() || System.nanoTime() >= deadline)) stop();
             Map<String,String> found = interfaces();
             if (listener != null && !found.containsKey(address)) stop();
-            if ("start".equals(action)) {
-                if (!found.containsKey(ip)) return "{\"error\":\"Refresh addresses and choose an active network.\"}";
-                stop();
-                begin(InetAddress.getByName(ip), batch==null?300:900,batch);
-            }
             JSONArray options = new JSONArray();
             for (Map.Entry<String,String> item : found.entrySet()) {
                 options.put(new JSONObject().put("ip", item.getKey()).put("name",item.getValue()));
@@ -110,13 +97,13 @@ public final class NetworkProbe {
             if (problem!=null) { status.put("error",problem); problem=null; }
             if (current!=null) status.put("summary",current.summary);
             if (listener != null) {
-                status.put("count",count).put("ip",address).put("code",code).put("replies",replies).put("transfers", transfers)
+                status.put("count",count).put("ip",address).put("code",code).put("transfers", transfers)
                     .put("seconds",Math.max(0,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())));
             }
             return status.toString();
         } catch (Exception e) {
             stop();
-            return "{\"error\":\"Network unavailable. Check local network permission and port 4519.\"}";
+            return "{\"error\":\"Network unavailable. Check local network permission.\"}";
         }
     }
 
@@ -133,13 +120,9 @@ public final class NetworkProbe {
         listener = null;
     }
 
-    synchronized void begin(InetAddress ip, int seconds) throws IOException {
-        begin(ip,seconds,null);
-    }
-
     private synchronized void begin(InetAddress ip, int seconds, PlaylistShare batch) throws IOException {
-        count = batch==null?0:batch.files.size();
-        int base = batch==null?1000:100000;
+        count = batch.files.size();
+        int base = 100000;
         final String challenge = Integer.toString(base + new SecureRandom().nextInt(base*9));
         final ServerSocket server = new ServerSocket();
         try {
@@ -155,7 +138,6 @@ public final class NetworkProbe {
             server.setSoTimeout(500);
         } catch (IOException e) { server.close(); throw e; }
         address = ip.getHostAddress();
-        replies = 0;
         transfers = 0;
         code = challenge;
         listener = server;
@@ -165,23 +147,21 @@ public final class NetworkProbe {
         timer.schedule(new TimerTask() {
             public void run() { synchronized(NetworkProbe.this) {
                 if (listener!=server) { cancel(); return; }
-                if (batch!=null && batch.lastContact>0) deadline=batch.lastContact+TimeUnit.MINUTES.toNanos(15);
+                if (batch.lastContact>0) deadline=batch.lastContact+TimeUnit.MINUTES.toNanos(15);
                 if(System.nanoTime()>=deadline) stop();
             } }
         },seconds*1000L,1000L);
         new Thread(() -> {
             try {
                 while (!server.isClosed()) {
-                    if(batch!=null && batch.lastContact>0) {
+                    if(batch.lastContact>0) {
                         synchronized(this) { if(listener==server) deadline=batch.lastContact+TimeUnit.MINUTES.toNanos(15); }
                     }
                     if(System.nanoTime()>=deadline) break;
                     try (Socket peer = server.accept()) {
                         synchronized(this) { if(listener!=server) break; client=peer; }
                         peer.setSoTimeout(5000);
-                        if (answer(peer, server, challenge, deadline,batch)) {
-                            synchronized (this) { if (listener == server) replies++; }
-                        }
+                        answer(peer, server, challenge, deadline,batch);
                     } catch (IOException ignored) { /* Idle timeout or disconnected client. */ }
                 }
             } finally {
@@ -203,35 +183,10 @@ public final class NetworkProbe {
             int n = headers.length();
             if (n < 4 || c != 10 || !headers.substring(n-4).equals("\r\n\r\n")) continue;
             String request = headers.toString().split("\\r\\n",2)[0];
-            if (batch!=null) {
-                if (batch.serve(peer,server,request,pin,end)) {
-                    synchronized(this) { if(listener==server) transfers++; }
-                }
-                return false;
+            if (batch.serve(peer,server,request,pin,end)) {
+                synchronized(this) { if(listener==server) transfers++; }
             }
-            if (request.matches("(GET|HEAD) /rx/tone[.]mp3(\\?[^ ]*)? HTTP/1\\.[01]") && audio!=null) {
-                byte[] data = audio;
-                String header = "HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: "
-                    + data.length + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
-                OutputStream out = peer.getOutputStream();
-                out.write(header.getBytes(StandardCharsets.US_ASCII));
-                if (request.startsWith("HEAD ")) return false;
-                for (int at=0;at<data.length;at+=8192) {
-                    if (server.isClosed() || System.nanoTime()>=end) return false;
-                    out.write(data,at,Math.min(8192,data.length-at));
-                }
-                out.flush();
-                synchronized(this) { if (listener==server) transfers++; }
-                return false;
-            }
-            boolean ok = headers.toString().split("\r\n",2)[0].matches("GET /rx/test(\\?[^ ]*)? HTTP/1\\.[01]");
-            String body = ok ? "{\"rx\":1,\"code\":\"" + pin + "\"}" : "{}";
-            String response = "HTTP/1.1 " + (ok?"200 OK":"404 Not Found") +
-                "\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: "
-                + body.length()+"\r\n\r\n"+body;
-            if (server.isClosed() || System.nanoTime() >= limit) return false;
-            peer.getOutputStream().write(response.getBytes(StandardCharsets.US_ASCII));
-            return ok;
+            return false;
         }
         return false;
     }

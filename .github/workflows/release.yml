@@ -76,9 +76,6 @@ jobs:
           find artifacts -mindepth 1 -type d -empty -delete
           mv artifacts/*.exe artifacts/Looptone-Setup.exe
           mv artifacts/*.dmg artifacts/Looptone.dmg
-          # Until the repo has a signing key the APK is a debug build: drop "-debug" so the landing
-          # site's download button still finds it.
-          for f in artifacts/*-debug.apk; do if [ -e "$f" ]; then mv "$f" "${f%-debug.apk}.apk"; fi; done
       # Installed apps read latest.json to find out about this release.
       - name: Tell installed apps
         run: |

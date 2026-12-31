@@ -71,15 +71,6 @@ object MediaBridge {
                 }
                 return """{"permission":true,"error":"Allow Local network access in Android, then tap Refresh."}"""
             }
-            if (action == "start") {
-                try {
-                    app.resources.openRawResource(R.raw.rx_test).use {
-                        NetworkProbe.installTone(it.readBytes())
-                    }
-                } catch (_: Exception) {
-                    return """{"error":"Test audio unavailable."}"""
-                }
-            }
             val reply = if (action.startsWith("share:")) {
                 NetworkProbe.share(ip, java.io.File(app.filesDir, "looptone/data/downloads"),
                     action.substring(6), app.cacheDir, GarminEncoder(app, app.noBackupFilesDir))

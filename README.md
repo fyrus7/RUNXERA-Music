@@ -1,6 +1,8 @@
-# RUNXERA Music · Android 1.0.0 preview
+# RUNXERA Music 1.6.0
 
-[Build and test this fork](RUNXERA.md). The Android package is com.runxera.music. Watch transfer is not included.
+Android ARM64 · Garmin Smart Sync · Offline playlists
+
+[Build and release](RUNXERA.md) · [Watch setup and target profiles](RX-AUDIO.md)
 
 ## Original Looptone documentation
 

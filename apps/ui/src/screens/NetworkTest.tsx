@@ -6,6 +6,7 @@ type Result = {
   seconds?: number;
   code?: string;
   replies?: number;
+  transfers?: number;
   permission?: boolean;
   error?: string;
 };
@@ -13,7 +14,7 @@ type Result = {
 function read(action = "status", ip = ""): Result {
   try {
     const probe = window.LooptoneAndroid;
-    if (!probe?.probe) return { error: "Open RUNXERA Music 1.1 on Android to run this test." };
+    if (!probe?.probe) return { error: "Open RUNXERA Music 1.2 on Android to run this test." };
     return JSON.parse(probe.probe(action, ip));
   } catch {
     return { error: "Unable to check the phone network." };
@@ -40,24 +41,26 @@ export function NetworkTest() {
   const chosen = list.some((o) => o.ip === ip) ? ip : list.length === 1 ? list[0]?.ip : "";
   return (
     <section className="sound-section rx-test">
-      <h3 className="sound-label">FR265 · Connection test</h3>
+      <h3 className="sound-label">FR265 · Offline audio test</h3>
       {active ? (
         <>
           <p className="hint">
-            Enter this phone address in RX Link on your watch, then start the test. Keep this page
+            On the watch, select RUNXERA Music → Download test. Enter this IP and keep this screen
             open.
           </p>
           <strong className="rx-ip">{active}</strong>
           <div className="rx-score">
             <span>
-              Match code <b>{state.code}</b>
+              RX Link code <b>{state.code}</b>
             </span>
             <span>{state.seconds}s left</span>
           </div>
           <p className="hint" role="status">
-            {state.replies
-              ? `Requests answered: ${state.replies}. Verify the code on the watch.`
-              : "Waiting for a request…"}
+            {state.transfers
+              ? `MP3 sent × ${state.transfers}. Check the watch for Offline ready.`
+              : state.replies
+                ? `Requests answered: ${state.replies}. Verify the code on the watch.`
+                : "Waiting for the watch…"}
           </p>
           <button type="button" className="rx-start" onClick={() => setState(read("stop"))}>
             Stop test
@@ -87,7 +90,8 @@ export function NetworkTest() {
               : "Turn on this phone’s 2.4 GHz hotspot first. Save it as a Wi-Fi network on your watch. Choose the hotspot address (often ap0 or wlan1)."}
           </p>
           <p className="hint">
-            Use a trusted network. Only a random test code is shared for five minutes.
+            For five minutes, devices on this network can request a 12-second test MP3 and a random
+            code. Your library stays private.
           </p>
           {state.permission && (
             <button type="button" onClick={() => setState(read("permission"))}>

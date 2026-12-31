@@ -71,6 +71,15 @@ object MediaBridge {
                 }
                 return """{"permission":true,"error":"Allow Local network access in Android, then tap Refresh."}"""
             }
+            if (action == "start") {
+                try {
+                    app.resources.openRawResource(R.raw.rx_test).use {
+                        NetworkProbe.installTone(it.readBytes())
+                    }
+                } catch (_: Exception) {
+                    return """{"error":"Test audio unavailable."}"""
+                }
+            }
             return NetworkProbe.command(action, ip)
         }
 

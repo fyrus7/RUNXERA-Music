@@ -43,8 +43,7 @@ export function GarminSettings() {
       <section className="sound-section">
         <h3 className="sound-label">Offline playlists · Forerunner 265</h3>
         <p className="hint">
-          This preview saves your selection on this device. Wi-Fi transfer to the watch is not
-          available yet.
+          Playlist choices stay on this phone. This test transfers only the built-in audio sample.
         </p>
         {state.status === "loading" && <p className="hint">Loading playlists…</p>}
         {state.status === "error" && (

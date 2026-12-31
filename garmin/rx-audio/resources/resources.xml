@@ -1,0 +1,4 @@
+<resources>
+ <string id="Title">RUNXERA Music</string>
+ <bitmap id="Icon" filename="icon.png"/>
+</resources>

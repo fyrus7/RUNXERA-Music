@@ -16,6 +16,11 @@ public final class NetworkProbe {
     private ServerSocket listener;
     private long deadline;
     private volatile int replies;
+    private volatile int transfers;
+    private static volatile byte[] audio;
+    static void installTone(byte[] data) {
+        if (data.length > 0 && data.length < 300000) audio = data;
+    }
     private String address, code;
 
     static Map<String,String> interfaces() throws SocketException {
@@ -54,7 +59,7 @@ public final class NetworkProbe {
             }
             JSONObject status = new JSONObject().put("options", options);
             if (listener != null) {
-                status.put("ip",address).put("code",code).put("replies",replies)
+                status.put("ip",address).put("code",code).put("replies",replies).put("transfers", transfers)
                     .put("seconds",Math.max(0,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())));
             }
             return status.toString();
@@ -79,6 +84,7 @@ public final class NetworkProbe {
         } catch (IOException e) { server.close(); throw e; }
         address = ip.getHostAddress();
         replies = 0;
+        transfers = 0;
         code = challenge;
         listener = server;
         final long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
@@ -99,7 +105,7 @@ public final class NetworkProbe {
         }, "runxera-probe").start();
     }
 
-    static boolean answer(Socket peer, ServerSocket server, String pin, long end) throws IOException {
+    boolean answer(Socket peer, ServerSocket server, String pin, long end) throws IOException {
         InputStream in = new BufferedInputStream(peer.getInputStream());
         long limit = Math.min(end,System.nanoTime()+TimeUnit.SECONDS.toNanos(2));
         StringBuilder headers = new StringBuilder();
@@ -109,6 +115,22 @@ public final class NetworkProbe {
             headers.append((char)c);
             int n = headers.length();
             if (n < 4 || c != 10 || !headers.substring(n-4).equals("\r\n\r\n")) continue;
+            String request = headers.toString().split("\\r\\n",2)[0];
+            if (request.matches("(GET|HEAD) /rx/tone[.]mp3(\\?[^ ]*)? HTTP/1\\.[01]") && audio!=null) {
+                byte[] data = audio;
+                String header = "HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: "
+                    + data.length + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
+                OutputStream out = peer.getOutputStream();
+                out.write(header.getBytes(StandardCharsets.US_ASCII));
+                if (request.startsWith("HEAD ")) return false;
+                for (int at=0;at<data.length;at+=8192) {
+                    if (server.isClosed() || System.nanoTime()>=end) return false;
+                    out.write(data,at,Math.min(8192,data.length-at));
+                }
+                out.flush();
+                synchronized(this) { if (listener==server) transfers++; }
+                return false;
+            }
             boolean ok = headers.toString().split("\r\n",2)[0].matches("GET /rx/test(\\?[^ ]*)? HTTP/1\\.[01]");
             String body = ok ? "{\"rx\":1,\"code\":\"" + pin + "\"}" : "{}";
             String response = "HTTP/1.1 " + (ok?"200 OK":"404 Not Found") +

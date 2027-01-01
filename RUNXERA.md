@@ -1,33 +1,40 @@
-# RUNXERA Music 1.7.0
+# RUNXERA Music 1.6.0
 
-Versi Android ARM64 untuk kegunaan pasukan. Garmin Sync telah dikeluarkan daripada
-aplikasi. Folder garmin dan dokumen RX lama ialah arkib versi terdahulu.
+Patch untuk kod v1.5.1, 31 Disember 2026. Android ARM64 dan penyedia muzik Garmin menggunakan ID aplikasi asal. Ujian jam fizikal setakat ini meliputi v1.5.1 pada Forerunner 265. Senarai profil ialah sasaran binaan v1.6.0. Rekodkan ujian setiap model sebelum menandakan sokongan rasmi.
 
-## Eksport MP3
+## Pasang patch
 
-1. Muat turun lagu dalam aplikasi dan tunggu sehingga selesai.
-2. Buka Library → Downloaded → Export MP3. Pilih lagu atau Select all.
-3. Tekan Save MP3. Biarkan aplikasi terbuka sehingga bilangan berjaya dan gagal dipaparkan.
-4. Buka Files → Download → RUNXERA Music. Nama fail menggunakan artis dan tajuk.
-   Eksport berulang boleh menghasilkan salinan tambahan.
+1. Simpan perubahan tempatan dalam Git. Ekstrak semua kandungan ZIP di root fork v1.5.1, tempat fail package.json berada. Gabungkan folder termasuk .github dan ganti fail yang sepadan. Semak git diff.
+2. Commit dan push perubahan, termasuk garmin/rx-audio/Build-Release.cmd. Fail audio lama apps/native/plugin/android/src/main/res/raw/rx_test.mp3 tidak lagi digunakan. Workflow membuangnya daripada salinan binaan. Folder garmin/rx-link lama tidak diperlukan.
+3. Bina APK dan PRG menggunakan kunci sedia ada. Jangan sertakan sebarang kunci dalam repo atau ZIP awam.
 
-Eksport memerlukan Android 10 ke atas. WebM dan M4A ditukar kepada MP3 stereo
-128 kbps, 44.1 kHz tanpa gambar atau tag. MP3 asal disalin terus. Lagu dalam
-aplikasi kekal dan fail yang sudah siap kekal apabila Stop export ditekan.
+## Android
 
-## Binaan dan ujian
+Pilih Actions → android → Run workflow pada branch yang dikemas kini. Workflow memerlukan ANDROID_KEYSTORE_BASE64 dan ANDROID_KEYSTORE_PASSWORD untuk keystore dengan alias looptone. Gunakan keystore yang menandatangani APK terdahulu. Jika kunci tiada, pulihkan sandaran. Aplikasi com.runxera.linktest yang lama berasingan daripada com.runxera.music.
 
-Gunakan workflow android dengan ANDROID_KEYSTORE_BASE64 dan ANDROID_KEYSTORE_PASSWORD
-untuk kunci asal (alias looptone). Kekalkan com.runxera.music supaya pemasangan
-boleh dikemas kini tanpa membuang koleksi. Jangan sertakan kunci dalam edaran.
+Ambil RUNXERA-Music-Android dari Artifacts. Ekstrak RUNXERA-Music-1.6.0.apk dan uji pemasangan di atas versi lama. Workflow menyemak tandatangan, ID, versi dan status debuggable. Jika Android menolak kemas kini, semak tandatangan dan versi dahulu. Uninstall boleh memadam library.
 
-1. Gunakan repo private pasukan. Semak dua secrets di Settings → Secrets and variables → Actions.
-2. Pastikan branch yang mengandungi kemas kini sudah ada di GitHub. Untuk repo baharu,
-   letak fail workflow pada default branch supaya butang Run workflow tersedia.
-3. Di Actions → android → Run workflow, pilih branch versi 1.7.0 dan tekan Run workflow.
-4. Selepas job apk berjaya, buka Artifacts → RUNXERA-Music-Android.
-   Ekstrak RUNXERA-Music-1.7.0.apk. Workflow android tidak membuat GitHub Release.
+## Garmin pada Windows
 
-Uji pemasangan atas 1.6.0, main semula offline, eksport satu dan beberapa lagu,
-tajuk sama, hentikan semasa penukaran, ruang tidak cukup dan mainkan MP3 dari Files.
-Semak Settings tiada pilihan Garmin Sync. Edarkan bersama sumber, LICENSE dan kredit Looptone.
+1. Gunakan JDK 21 dan aktifkan SDK dalam Connect IQ SDK Manager. Pasang profil jam yang dikehendaki daripada [senarai profil](RX-AUDIO.md). Pastikan kunci asal ada di %LOCALAPPDATA%\RunxeraMusic\rxlink.der.
+2. Klik dua kali garmin\rx-audio\Build-Release.cmd. Skrip menyemak profil terpasang dalam folder Garmin\ConnectIQ\Devices di APPDATA dan LOCALAPPDATA. Jika SDK tidak ditemui, seret folder bin SDK ke atas fail CMD.
+3. Untuk satu profil sahaja, jalankan contoh ini di Command Prompt dari folder garmin\rx-audio.
+
+       Build-Release.cmd "" fr965
+
+   Gantikan fr965 dengan ID yang dikehendaki. Pilihan ini turut menulis bin\RXAUDIO.PRG selepas berjaya. Build-FR265.cmd lama memanggil skrip yang sama untuk satu profil.
+4. Semak ringkasan dan folder bin\1.6.0-<masa>\public yang dicetak oleh binaan terkini. Setiap ZIP dinamakan mengikut ID profil. Ambil hanya ZIP model yang berjaya dibina dan diuji. Fail dalam folder kerja lain termasuk XML kompilasi tidak perlu diedarkan.
+5. Ekstrak ZIP model yang betul. Salin RXAUDIO.PRG dengan nama yang sama ke GARMIN\APPS melalui USB. Putuskan sambungan dengan selamat dan pilih RUNXERA Music di Music Providers. Jangan pasang PRG daripada profil lain.
+
+## Ujian sebelum edaran
+
+- Uji kemas kini tanpa uninstall. Semak library telefon, playlist tersimpan pada jam dan Now Playing.
+- Pilih dua playlist dengan satu lagu yang sama. Uji Wi-Fi dan hotspot, PIN salah, sambung selepas terputus dan sync semula tanpa perubahan.
+- Matikan Wi-Fi, sambungkan fon telinga ke jam dan uji Play offline, Next, Previous, Pause, Repeat, Shuffle dan paparan metadata.
+- Uji Manage Music dengan playlist percubaan. Pastikan lagu yang dikongsi kekal. Uji sync semula dan semak ruang kosong.
+- Terbitkan APK bersama ZIP profil yang lulus sahaja. Sediakan kod sumber lengkap bagi versi yang diedarkan, termasuk LICENSE dan kredit Looptone (AGPL-3.0). ZIP patch ini hanya untuk penyelenggara.
+- Bagi Connect IQ Store, pilih hanya produk yang lulus ujian dalam manifest, kemudian gunakan Monkey C → Export Project untuk pakej .iq dan ikut panduan https://developer.garmin.com/connect-iq/submit-an-app.
+
+## Perubahan
+
+Menu ujian, audio percubaan, kod status dalaman dan pilihan aplikasi ujian telah dikeluarkan daripada aliran pengguna. Smart Sync menggunakan PIN enam digit. Setiap binaan jam disasarkan kepada satu profil untuk pemasangan USB. Had kekal 500 lagu unik dan 20 playlist, tertakluk pada ruang jam.

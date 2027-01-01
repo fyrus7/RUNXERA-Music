@@ -60,9 +60,25 @@ object MediaBridge {
         }
 
         @JavascriptInterface
-        fun exportMp3(selection: String): String {
-            val app = context ?: return "Open the app again."
-            return Mp3Export.command(app, selection)
+        fun probe(action: String, ip: String): String {
+            val app = context ?: return """{"error":"Open the app again."}"""
+            val permission = "android.permission.ACCESS_LOCAL_NETWORK"
+            if (action != "stop" && android.os.Build.VERSION.SDK_INT >= 37 &&
+                app.applicationInfo.targetSdkVersion >= 37 &&
+                app.checkSelfPermission(permission) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                if (action == "permission") main.post {
+                    (webView?.context as? android.app.Activity)?.requestPermissions(arrayOf(permission), 4519)
+                }
+                return """{"permission":true,"error":"Allow Local network access in Android, then tap Refresh."}"""
+            }
+            val reply = if (action.startsWith("share:")) {
+                NetworkProbe.share(ip, java.io.File(app.filesDir, "looptone/data/downloads"),
+                    action.substring(6), app.cacheDir, GarminEncoder(app, app.noBackupFilesDir))
+            } else NetworkProbe.command(action, ip)
+            val status = JSONObject(reply)
+            val sharing = status.has("preparing") || status.optInt("count", 0) > 0
+            main.post { webView?.keepScreenOn = sharing }
+            return reply
         }
 
         /** The page's first screen is there: the splash screen may go. */

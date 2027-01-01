@@ -235,8 +235,6 @@ pub struct Artist {
     pub summary: ArtistSummary,
     pub top_songs: Vec<Track>,
     pub albums: Vec<AlbumSummary>,
-    /// Their YouTube playlists, by playlist id. YouTube Music shows the first ten at most.
-    pub playlists: Vec<AlbumSummary>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

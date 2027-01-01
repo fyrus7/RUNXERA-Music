@@ -1,10 +1,8 @@
-# RUNXERA Music 1.7.0
+# RUNXERA Music 1.6.0
 
-Private Android ARM64 edition for the team. Download songs in the app, then open
-Library → Downloaded → Export MP3. Select tracks and tap Save MP3. On Android 10+
-the files appear under Download/RUNXERA Music. Offline library files are retained.
+Android ARM64 · Garmin Smart Sync · Offline playlists
 
-[Build and test](RUNXERA.md)
+[Build and release](RUNXERA.md) · [Watch setup and target profiles](RX-AUDIO.md)
 
 ## Original Looptone documentation
 
@@ -25,8 +23,8 @@ the files appear under Download/RUNXERA Music. Offline library files are retaine
 ## Features
 
 - **Search anything**, or paste a playlist link to import it.
-- **A Home built from your listening**: what you played lately, your artists, songs picked for
-  you, new releases, and what's popular in the languages you pick.
+- **A Home built from your listening**: what you played lately, your artists, new releases, and
+  what's popular in the languages you pick.
 - **Likes and playlists stay on your device.** No account, no sign-in.
 - **Downloads** for offline listening, with their lyrics, plus your own music folder.
 - **Synced lyrics**, with the song's video beside them.

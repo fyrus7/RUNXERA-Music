@@ -63,7 +63,7 @@ const FAQ = [
   ],
   [
     "What does karaoke need?",
-    "Any recent computer or Android phone. It's quickest on a computer with a graphics card. If your computer is slow, pick the Light vocal remover in Settings. The Android app always uses the light one, so you may still hear the singer faintly, and it can't keep the backing vocals.",
+    "Any recent computer. It's quickest with a graphics card. Without one it runs on the processor, and on a slower computer the singer then leaves partway through a song the first time you play it. The Android app doesn't have karaoke yet.",
   ],
   [
     "Is there a Linux or iPhone app?",
@@ -228,7 +228,7 @@ const WAVE = Array.from(
             <h3>Karaoke on any song</h3>
             <p>
               Turn the singer off and keep the music, with or without the backing vocals. The voice
-              is removed on your own device, and each song is kept so it plays straight away next
+              is removed on your own computer, and each song is kept so it plays straight away next
               time.
             </p>
           </div>
@@ -314,9 +314,6 @@ const WAVE = Array.from(
       <div class="head reveal">
         <h2>Download Looptone</h2>
         <p>Free on every platform. Installers come straight from GitHub Releases.</p>
-        <p class="version" id="version">
-          <strong></strong> · <span></span> · <a>What's new</a>
-        </p>
       </div>
       <div class="plats">
         {
@@ -369,13 +366,7 @@ const WAVE = Array.from(
 
     <script>
       import { countUp, lyrics, reveal, spotlight, tilt, waves } from "../motion";
-      import {
-        describeRelease,
-        detectPlatform,
-        findAsset,
-        LATEST_RELEASE_API,
-        PLATFORMS,
-      } from "../platforms";
+      import { detectPlatform, findAsset, LATEST_RELEASE_API, PLATFORMS } from "../platforms";
 
       const canvas = document.getElementById("waves");
       if (canvas instanceof HTMLCanvasElement) waves(canvas, document.getElementById("cta"));
@@ -404,29 +395,24 @@ const WAVE = Array.from(
         }
       }
 
-      // The newest release says its version, and where a file is whose name has the version in it (the
-      // APK). Until that answers, or if it fails, the version stays hidden and the APK's buttons open
-      // the releases page.
-      fetch(LATEST_RELEASE_API)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((release) => {
-          if (!release) return;
-          for (const p of PLATFORMS) {
-            const url = p.asset && findAsset(release, p.asset);
-            if (!url) continue;
-            for (const link of document.querySelectorAll(`[data-download="${p.id}"]`)) {
-              link.setAttribute("href", url);
+      // A file whose name has the version in it (the APK) is found in the newest release. Until that
+      // answers, or if it fails, its buttons open the releases page.
+      const lookups = PLATFORMS.filter((p) => p.asset);
+      if (lookups.length) {
+        fetch(LATEST_RELEASE_API)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((release) => {
+            if (!release) return;
+            for (const p of lookups) {
+              const url = p.asset && findAsset(release, p.asset);
+              if (!url) continue;
+              for (const link of document.querySelectorAll(`[data-download="${p.id}"]`)) {
+                link.setAttribute("href", url);
+              }
             }
-          }
-          const line = document.getElementById("version");
-          const about = describeRelease(release);
-          if (!line || !about) return;
-          line.querySelector("strong")?.append(`Version ${about.version}`);
-          line.querySelector("span")?.append(about.date);
-          line.querySelector("a")?.setAttribute("href", about.url);
-          line.classList.add("known");
-        })
-        .catch(() => {});
+          })
+          .catch(() => {});
+      }
     </script>
   </body>
 </html>

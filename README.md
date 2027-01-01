@@ -4,10 +4,10 @@ Sync downloaded playlists to a Garmin watch for offline listening. Choose Music+
 
 | Android ARM64 | Watch apps | Download |
 | --- | --- | --- |
-| **RUNXERA Music+** · 1.6.3 · MP3 export | Music and Player | [![Download Music+ APK 1.6.3](docs/download-apk-plus.svg)](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.3/RUNXERA-Music-Plus-1.6.3.apk) |
-| **RUNXERA Music** · 1.6.2 | Music and Player | [![Download Music APK 1.6.2](docs/download-apk.svg)](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.2/RUNXERA-Music-1.6.2.apk) |
+| **RUNXERA Music+** · 1.6.5 · MP3 export | Music and Player | [![Download Music+ APK 1.6.5](docs/download-apk-plus.svg)](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.5/RUNXERA-Music-Plus-1.6.5.apk) |
+| **RUNXERA Music** · 1.6.4 | Music and Player | [![Download Music APK 1.6.4](docs/download-apk.svg)](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.4/RUNXERA-Music-1.6.4.apk) |
 
-Both editions use the same app ID and signing key. Installing a newer version updates the app in place. Choose **1.6.3** to keep MP3 export when upgrading from 1.6.1. Back up your library before downgrading, as Android may require uninstalling the newer version first.
+Both editions use the same app ID and signing key. Installing a newer version updates the app in place. Choose **1.6.5** to keep MP3 export when upgrading from 1.6.1 or 1.6.3. Back up your library before downgrading, as Android may require uninstalling the newer version first.
 
 ### Control playback on a non-Music Forerunner
 
@@ -22,7 +22,9 @@ On the phone, open **Settings → Garmin Sync → App on your watch**. Match the
 | **RUNXERA Player** from Connect IQ | 4 digits | Select Player on the phone. Stop any active share in RUNXERA Sync first. No separate PRG is needed. |
 | **RUNXERA Music** installed via USB | 6 digits | Default selection. Keep your existing 1.6.0 watch app or [download the PRG for your model](#garmin-prg-downloads). |
 
-Connect both devices to the same trusted Wi-Fi network or hotspot. Select **all playlists you want to keep** and tap **Share playlist**. Open **Sync playlist** on the watch, then enter the IP address and PIN shown on the phone. Successful sync replaces the previous watch selection. Both protocols were checked with simulated transfers. Physical watch tests are pending.
+Connect both devices to the same trusted Wi-Fi network or your phone’s 2.4 GHz hotspot. Versions 1.6.4 and 1.6.5 select a phone IP automatically. If several addresses appear, check the selected IP. Tap **Refresh** if the network changes.
+
+Select **all playlists you want to keep** and tap **Share playlist**. Open **Sync playlist** on the watch, then enter the IP address and PIN shown on the phone. Successful sync replaces the previous watch selection. Both protocols were checked with simulated transfers. Physical watch tests are pending.
 
 **Export MP3 in Music+** · On Android 10 or later, open **Library → Downloaded → Export MP3**, choose songs you have permission to copy and tap **Save MP3**. Find the copies in `Download/RUNXERA Music`. Originals stay in the app.
 
@@ -30,6 +32,8 @@ Connect both devices to the same trusted Wi-Fi network or hotspot. Select **all 
 
 | Edition | APK | SHA-256 |
 | --- | --- | --- |
+| [RUNXERA Music+ 1.6.5](https://github.com/fyrus7/RUNXERA-Music/releases/tag/v1.6.5) | [Download APK](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.5/RUNXERA-Music-Plus-1.6.5.apk) | [Verify](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.5/SHA256SUMS.txt) |
+| [RUNXERA Music 1.6.4](https://github.com/fyrus7/RUNXERA-Music/releases/tag/v1.6.4) | [Download APK](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.4/RUNXERA-Music-1.6.4.apk) | [Verify](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.4/SHA256SUMS.txt) |
 | [RUNXERA Music+ 1.6.3](https://github.com/fyrus7/RUNXERA-Music/releases/tag/v1.6.3) | [Download APK](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.3/RUNXERA-Music-Plus-1.6.3.apk) | [Verify](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.3/SHA256SUMS.txt) |
 | [RUNXERA Music 1.6.2](https://github.com/fyrus7/RUNXERA-Music/releases/tag/v1.6.2) | [Download APK](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.2/RUNXERA-Music-1.6.2.apk) | [Verify](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.2/SHA256SUMS.txt) |
 | [RUNXERA Music+ 1.6.1](https://github.com/fyrus7/RUNXERA-Music/releases/tag/v1.6.1) | [Download APK](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.1/RUNXERA-Music-Plus-1.6.1.apk) | [Verify](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.1/SHA256SUMS.txt) |

@@ -1,4 +1,8 @@
-# RUNXERA Music 1.6.0
+# RUNXERA Music+ 1.6.1
+
+Android 1.6.1 mengekalkan Garmin Sync dan menggunakan PRG jam 1.6.0. Untuk simpan salinan MP3 pada Android 10 ke atas, buka Library → Downloaded → Export MP3. Pilih lagu yang anda dibenarkan salin, kemudian tekan Save MP3. Fail disimpan dalam `Download/RUNXERA Music`.
+
+## Nota binaan asal 1.6.0
 
 Patch untuk kod v1.5.1, 31 Disember 2026. Android ARM64 dan penyedia muzik Garmin menggunakan ID aplikasi asal. Ujian jam fizikal setakat ini meliputi v1.5.1 pada Forerunner 265. Senarai profil ialah sasaran binaan v1.6.0. Rekodkan ujian setiap model sebelum menandakan sokongan rasmi.
 
@@ -12,7 +16,7 @@ Patch untuk kod v1.5.1, 31 Disember 2026. Android ARM64 dan penyedia muzik Garmi
 
 Pilih Actions → android → Run workflow pada branch yang dikemas kini. Workflow memerlukan ANDROID_KEYSTORE_BASE64 dan ANDROID_KEYSTORE_PASSWORD untuk keystore dengan alias looptone. Gunakan keystore yang menandatangani APK terdahulu. Jika kunci tiada, pulihkan sandaran. Aplikasi com.runxera.linktest yang lama berasingan daripada com.runxera.music.
 
-Ambil RUNXERA-Music-Android dari Artifacts. Ekstrak RUNXERA-Music-1.6.0.apk dan uji pemasangan di atas versi lama. Workflow menyemak tandatangan, ID, versi dan status debuggable. Jika Android menolak kemas kini, semak tandatangan dan versi dahulu. Uninstall boleh memadam library.
+Ambil RUNXERA-Music-Android dari Artifacts. Ekstrak RUNXERA-Music-1.6.1.apk dan uji pemasangan di atas versi lama. Workflow menyemak tandatangan, ID, versi dan status debuggable. Jika Android menolak kemas kini, semak tandatangan dan versi dahulu. Uninstall boleh memadam library.
 
 ## Garmin pada Windows
 

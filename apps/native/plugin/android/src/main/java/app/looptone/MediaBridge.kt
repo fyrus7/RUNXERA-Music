@@ -60,6 +60,12 @@ object MediaBridge {
         }
 
         @JavascriptInterface
+        fun exportMp3(selection: String): String {
+            val app = context ?: return "Open the app again."
+            return Mp3Export.command(app, selection)
+        }
+
+        @JavascriptInterface
         fun probe(action: String, ip: String): String {
             val app = context ?: return """{"error":"Open the app again."}"""
             val permission = "android.permission.ACCESS_LOCAL_NETWORK"

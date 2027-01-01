@@ -9,6 +9,7 @@ import { LIST_NAME } from "../library/arrange";
 import { useDownloads } from "../library/useDownloads";
 import type { CurrentSong } from "../player/nowPlaying";
 import type { Player } from "../player/usePlayer";
+import { Mp3Export } from "./Mp3Export";
 
 const NAME = LIST_NAME.downloaded;
 
@@ -56,6 +57,8 @@ export function DownloadedScreen({ player, nowPlaying }: Props) {
           />
         )}
       </div>
+
+      <Mp3Export tracks={tracks} />
 
       {waiting.length > 0 && (
         <section className="section" aria-labelledby="waiting">

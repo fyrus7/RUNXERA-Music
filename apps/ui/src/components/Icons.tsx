@@ -337,7 +337,7 @@ export function Logo() {
   return (
     <span className="logo">
       <img src="/runxera.webp" alt="RUNXERA" width="120" height="27" />
-      <span>Music</span>
+      <span>Music+</span>
     </span>
   );
 }

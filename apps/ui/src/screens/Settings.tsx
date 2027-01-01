@@ -63,6 +63,7 @@ export function SettingsScreen({ section, player }: Props) {
             onClick={() => {
               player.audio.stop();
               window.LooptoneAndroid?.probe?.("stop", "");
+              window.LooptoneAndroid?.exportMp3?.("cancel");
               window.LooptoneAndroid?.exitApp?.();
             }}
           >

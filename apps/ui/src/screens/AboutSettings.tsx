@@ -13,13 +13,13 @@ export function AboutSettings() {
     <>
       <div className="settings-row">
         <span className="track-text">
-          <span className="sound-label">RUNXERA Music</span>
+          <span className="sound-label">RUNXERA Music+</span>
           <span className="hint">
             {about.data ? `Version ${about.data.version}` : about.isError ? "Version unknown" : "…"}
           </span>
           {update && (
             <span className="hint">
-              Version {update} is ready. It installs when you close RUNXERA Music.
+              Version {update} is ready. It installs when you close RUNXERA Music+.
             </span>
           )}
         </span>
@@ -45,7 +45,7 @@ export function AboutSettings() {
         <span className="track-text">
           <span className="sound-label">License</span>
           <span className="hint">
-            RUNXERA Music is based on Looptone and licensed under AGPL-3.0.
+            RUNXERA Music+ is based on Looptone and licensed under AGPL-3.0.
           </span>
         </span>
       </div>
@@ -75,7 +75,7 @@ function YtDlpRow() {
         setUpdatedTo(result.status.version);
       } else setUpdate({ state: "failed", message: result.message });
     } catch {
-      setUpdate({ state: "failed", message: "Couldn't reach the RUNXERA Music server." });
+      setUpdate({ state: "failed", message: "Couldn't reach the RUNXERA Music+ server." });
     }
   };
 
@@ -86,8 +86,8 @@ function YtDlpRow() {
       : "Checking…"
     : !s.version
       ? s.managed
-        ? "Not here yet. RUNXERA Music downloads it by itself."
-        : "yt-dlp isn't installed, so some songs can't play. Install it, then restart RUNXERA Music."
+        ? "Not here yet. RUNXERA Music+ downloads it by itself."
+        : "yt-dlp isn't installed, so some songs can't play. Install it, then restart RUNXERA Music+."
       : updatedTo && updatedTo === s.version
         ? `Updated to version ${s.version}.`
         : s.outdated

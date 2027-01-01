@@ -95,7 +95,7 @@ class PlaybackService : Service() {
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL, "Playback", NotificationManager.IMPORTANCE_LOW),
             )
-        session = MediaSessionCompat(this, "RUNXERA Music").apply {
+        session = MediaSessionCompat(this, "RUNXERA Music+").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() = MediaBridge.send("play")
                 override fun onPause() = MediaBridge.send("pause")

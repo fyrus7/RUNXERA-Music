@@ -1,4 +1,4 @@
-# RUNXERA Music 1.6.2
+# RUNXERA Music 1.6.4
 
 Pilih aplikasi jam dalam Settings → Garmin Sync → App on your watch. RUNXERA Music menggunakan PIN enam digit dan port 4519. RUNXERA Player (Connect IQ) menggunakan PIN empat digit dan port 4521. Hanya satu sasaran aktif pada satu masa. PRG RUNXERA Music kekal pada versi 1.6.0.
 
@@ -14,7 +14,7 @@ Patch untuk kod v1.5.1, 31 Disember 2026. Android ARM64 dan penyedia muzik Garmi
 
 Pilih Actions → android → Run workflow pada branch yang dikemas kini. Workflow memerlukan ANDROID_KEYSTORE_BASE64 dan ANDROID_KEYSTORE_PASSWORD untuk keystore dengan alias looptone. Gunakan keystore yang menandatangani APK terdahulu. Jika kunci tiada, pulihkan sandaran. Aplikasi com.runxera.linktest yang lama berasingan daripada com.runxera.music.
 
-Ambil RUNXERA-Music-Android dari Artifacts. Ekstrak RUNXERA-Music-1.6.2.apk dan uji pemasangan di atas versi lama. Workflow menyemak tandatangan, ID, versi dan status debuggable. Jika Android menolak kemas kini, semak tandatangan dan versi dahulu. Uninstall boleh memadam library.
+Ambil RUNXERA-Music-Android dari Artifacts. Ekstrak RUNXERA-Music-1.6.4.apk dan uji pemasangan di atas versi lama. Workflow menyemak tandatangan, ID, versi dan status debuggable. Jika Android menolak kemas kini, semak tandatangan dan versi dahulu. Uninstall boleh memadam library.
 
 ## Garmin pada Windows
 

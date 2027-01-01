@@ -107,73 +107,147 @@
   }
 }
 
+.garmin-sync,
+.sync-playlists,
+.sync-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.garmin-sync {
+  gap: 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.garmin-sync .sound-label {
+  font-size: 17px;
+}
+.garmin-sync p,
+.sync-actions span,
+.sync-credentials dt,
+.garmin-choice :where(span:last-child) {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.garmin-sync [role="alert"] {
+  color: var(--danger);
+}
+.sync-list,
+.sync-card {
+  background: var(--surface);
+  border-radius: 12px;
+}
+.sync-list {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-height: min(34vh, 260px);
+  overflow-y: auto;
+}
 .garmin-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 12px;
+  min-height: 44px;
   cursor: pointer;
-  min-height: 48px;
+}
+.garmin-choice + .garmin-choice {
+  border-top: 1px solid var(--line);
 }
 .garmin-choice input {
-  width: 21px;
-  height: 21px;
-  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
   accent-color: var(--pink);
 }
-.settings-body .sound-section.rx-test {
-  padding: 16px;
-  background: var(--surface);
-  border-radius: 18px;
-  margin-bottom: 18px;
+.garmin-choice .ellipsis,
+.sync-card label,
+.sync-actions span {
+  font-weight: 700;
 }
-.rx-test select,
-.rx-test button {
-  padding: 11px 14px;
+.sync-card {
+  padding: 12px;
+}
+.garmin-sync select,
+.garmin-sync button {
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  font-size: 14px;
-  min-height: 44px;
+  border-radius: 9px;
   background: var(--panel);
   color: var(--text);
 }
-.rx-test select {
+.garmin-sync select {
   width: 100%;
+  text-overflow: ellipsis;
 }
-.rx-modes,
-.rx-actions,
-.rx-score {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.rx-modes button,
-.rx-actions button {
-  flex: 1;
+.garmin-sync button {
+  justify-self: start;
   font-weight: 700;
 }
-.rx-modes [aria-pressed="true"] {
-  border-color: var(--pink);
-  color: var(--pink);
-}
-.rx-test .rx-start {
-  background: var(--pink);
-  color: light-dark(white, #130c0c);
-  font-weight: 800;
-}
-.rx-test button:disabled {
-  opacity: 0.52;
-}
-.rx-ip {
-  font-size: clamp(18px, 6vw, 28px);
+.sync-address,
+.sync-actions,
+.sync-credentials {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-variant-numeric: tabular-nums;
 }
-.rx-score {
-  justify-content: space-between;
-  font-size: 14px;
+.sync-address select {
+  flex: 1;
 }
-.rx-score b {
+.sync-address strong {
+  display: inline-block;
+  margin-left: 4px;
+}
+.sync-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  flex-wrap: wrap;
+}
+.garmin-sync .sync-primary {
+  background: var(--pink);
+  color: light-dark(white, #130c0c);
+  border: none;
+  min-height: 38px;
+  padding-inline: 15px;
+}
+.garmin-sync button:disabled {
+  opacity: 0.55;
+}
+.sync-card .sync-note {
+  font-size: 12px;
+}
+.sync-credentials {
+  margin: 2px 0;
+  flex-wrap: wrap;
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--panel);
+}
+.sync-credentials dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  user-select: text;
+}
+.sync-credentials div:last-child dd {
   color: var(--pink);
-  letter-spacing: 2px;
-  font-size: 18px;
+  letter-spacing: 0.08em;
 }
-
+.garmin-sync summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 5px;
+}
 .settings-list .settings-nav.rx-exit {
   color: var(--danger);
   margin-top: 12px;

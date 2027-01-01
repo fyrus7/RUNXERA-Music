@@ -1,8 +1,60 @@
 # RUNXERA Music 1.6.0
 
-Android ARM64 · Garmin Smart Sync · Offline playlists
+Download playlists on your Android phone and sync them to your Garmin watch for offline listening.
 
-[Build and release](RUNXERA.md) · [Watch setup and target profiles](RX-AUDIO.md)
+[![Download APK 1.6.0 for Android ARM64](docs/download-apk.svg)](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0.apk)
+
+Android ARM64 · [Garmin PRG downloads](#garmin-prg-downloads) · [Release notes](https://github.com/fyrus7/RUNXERA-Music/releases/tag/v1.6.0) · [SHA-256 checksums](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/SHA256SUMS.txt)
+
+## Garmin PRG downloads
+
+Choose the ZIP for your exact model and size. Extract `RXAUDIO.PRG`, copy it to `GARMIN/APPS` over USB, then safely disconnect the watch. Select **RUNXERA Music** under **Music Providers**.
+
+These v1.6.0 builds have not been tested on physical watches. The Forerunner 165 requires the **Music** edition.
+
+### Forerunner
+
+| Watch model | PRG package |
+| --- | --- |
+| Forerunner 165 Music | [Download fr165m.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fr165m.zip) |
+| Forerunner 255 Music | [Download fr255m.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fr255m.zip) |
+| Forerunner 255s Music | [Download fr255sm.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fr255sm.zip) |
+| Forerunner 265 | [Download fr265.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fr265.zip) |
+| Forerunner 265s | [Download fr265s.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fr265s.zip) |
+| Forerunner 570 42mm | [Download fr57042mm.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fr57042mm.zip) |
+| Forerunner 570 47mm | [Download fr57047mm.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fr57047mm.zip) |
+| Forerunner 955 / Solar | [Download fr955.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fr955.zip) |
+| Forerunner 965 | [Download fr965.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fr965.zip) |
+| Forerunner 970 | [Download fr970.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fr970.zip) |
+
+### fēnix and related models
+
+| Watch model | PRG package |
+| --- | --- |
+| fēnix 7 / quatix 7 | [Download fenix7.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fenix7.zip) |
+| fēnix 7 Pro | [Download fenix7pro.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fenix7pro.zip) |
+| fēnix 7S | [Download fenix7s.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fenix7s.zip) |
+| fēnix 7S Pro | [Download fenix7spro.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fenix7spro.zip) |
+| fēnix 7X / tactix 7 / quatix 7X Solar / Enduro 2 | [Download fenix7x.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fenix7x.zip) |
+| fēnix 7X Pro | [Download fenix7xpro.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fenix7xpro.zip) |
+| fēnix 8 43mm | [Download fenix843mm.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fenix843mm.zip) |
+| fēnix 8 47mm / 51mm / tactix 8 47mm / 51mm / quatix 8 47mm / 51mm | [Download fenix847mm.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fenix847mm.zip) |
+| fēnix 8 Pro 47mm / 51mm / MicroLED / quatix 8 Pro 47mm / 51mm | [Download fenix8pro47mm.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fenix8pro47mm.zip) |
+| fēnix 8 Solar 47mm | [Download fenix8solar47mm.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fenix8solar47mm.zip) |
+| fēnix 8 Solar 51mm / tactix 8 Solar 51mm | [Download fenix8solar51mm.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fenix8solar51mm.zip) |
+| fēnix E | [Download fenixe.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-fenixe.zip) |
+
+### epix, Enduro 3 and related models
+
+| Watch model | PRG package |
+| --- | --- |
+| Enduro 3 | [Download enduro3.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-enduro3.zip) |
+| epix (Gen 2) / quatix 7 Sapphire | [Download epix2.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-epix2.zip) |
+| epix Pro (Gen 2) 42mm | [Download epix2pro42mm.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-epix2pro42mm.zip) |
+| epix Pro (Gen 2) 47mm / quatix 7 Pro | [Download epix2pro47mm.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-epix2pro47mm.zip) |
+| epix Pro (Gen 2) 51mm / D2 Mach 1 Pro / tactix 7 – AMOLED Edition | [Download epix2pro51mm.zip](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0-epix2pro51mm.zip) |
+
+[Watch setup and sync](RX-AUDIO.md) · [Build from source](RUNXERA.md)
 
 ## Original Looptone documentation
 

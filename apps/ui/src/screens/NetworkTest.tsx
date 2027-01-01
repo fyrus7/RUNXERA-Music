@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 type Result = {
+  watchApp?: "music" | "player";
   options?: { ip: string; name: string }[];
   ip?: string;
   seconds?: number;
@@ -31,6 +32,7 @@ export function SmartSync({
   playlists: { name: string; ids: readonly string[] }[];
 }) {
   const [state, setState] = useState<Result>(() => read());
+  const [watchApp, setWatchApp] = useState(state.watchApp ?? "music");
   const [mode, setMode] = useState("Wi-Fi");
   const [ip, setIp] = useState("");
   const active = state.ip;
@@ -64,8 +66,9 @@ export function SmartSync({
       ) : active ? (
         <>
           <p className="hint">
-            On your watch, open RUNXERA Music → Sync playlist. Enter the phone address and PIN. Keep
-            this screen open until the watch confirms the sync.
+            On your watch, open {state.watchApp === "player" ? "RUNXERA Player" : "RUNXERA Music"} →
+            Sync playlist. Enter the phone address and PIN. Keep this screen open until the watch
+            confirms the sync.
           </p>
           {state.summary && <p className="hint">{state.summary}</p>}
           <strong className="rx-ip">{active}</strong>
@@ -87,6 +90,23 @@ export function SmartSync({
         </>
       ) : (
         <>
+          <label className="hint" htmlFor="sync-watch-app">
+            App on your watch
+          </label>
+          <select
+            id="sync-watch-app"
+            value={watchApp}
+            onChange={(e) => setWatchApp(e.target.value === "player" ? "player" : "music")}
+          >
+            <option value="music">RUNXERA Music · 6-digit PIN</option>
+            <option value="player">RUNXERA Player (Connect IQ) · 4-digit PIN</option>
+          </select>
+          {watchApp === "player" && (
+            <p className="hint">
+              Stop sharing in RUNXERA Sync first. A successful sync replaces the selected playlists
+              on your watch.
+            </p>
+          )}
           <div className="rx-modes">
             {["Wi-Fi", "Hotspot"].map((m) => (
               <button
@@ -146,7 +166,9 @@ export function SmartSync({
             className="rx-start"
             type="button"
             disabled={!chosen || !tracks.length || !!state.permission}
-            onClick={() => setState(read(`share:${JSON.stringify({ tracks, playlists })}`, chosen))}
+            onClick={() =>
+              setState(read(`share:${JSON.stringify({ tracks, playlists, watchApp })}`, chosen))
+            }
           >
             Share playlist
           </button>

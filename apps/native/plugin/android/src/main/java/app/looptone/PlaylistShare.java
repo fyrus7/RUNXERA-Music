@@ -8,6 +8,7 @@ import org.json.*;
 
 /** A fixed selection of completed downloads. Never resolve paths supplied by the HTTP client. */
 final class PlaylistShare {
+    boolean playerTarget;
     final List<File> files = new ArrayList<>();
     final JSONArray songs = new JSONArray();
     final JSONArray lists = new JSONArray();
@@ -96,6 +97,7 @@ final class PlaylistShare {
         this.cache=cache; this.encoder=encoder;
         if (selection.length()>1200000) throw new IOException("Selection too large");
         JSONObject payload=selection.startsWith("{")?new JSONObject(selection):null;
+        playerTarget=payload!=null && "player".equals(payload.optString("watchApp"));
         JSONArray tracks=payload==null?new JSONArray(selection):payload.getJSONArray("tracks");
         Map<String,Integer> positions=new HashMap<>();
         Set<String> seen=new HashSet<>();
@@ -185,7 +187,7 @@ final class PlaylistShare {
                 answer.put("v",2).put("n",files.size()).put("g",lists.length()).put("r",revision);
                 summary="Watch connected · checking library";
             } else if(path.equals("list")) {
-                summary="Update RUNXERA Music on your watch";
+                summary=playerTarget ? "Update RUNXERA Player on your watch" : "Update RUNXERA Music on your watch";
                 return reject(socket);
             } else if(page>=0) {
                 JSONArray rows=new JSONArray();

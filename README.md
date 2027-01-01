@@ -1,16 +1,47 @@
-# RUNXERA Music 1.6.0
+# RUNXERA Music for Android and Garmin
 
-Download playlists on your Android phone and sync them to your Garmin watch for offline listening.
+Sync downloaded playlists to a Garmin watch for offline listening. Choose Music+ if you also want to save MP3 copies on your phone.
 
-[![Download APK 1.6.0 for Android ARM64](docs/download-apk.svg)](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0.apk)
+| Android ARM64 | Watch apps | Download |
+| --- | --- | --- |
+| **RUNXERA Music+** · 1.6.3 · MP3 export | Music and Player | [![Download Music+ APK 1.6.3](docs/download-apk-plus.svg)](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.3/RUNXERA-Music-Plus-1.6.3.apk) |
+| **RUNXERA Music** · 1.6.2 | Music and Player | [![Download Music APK 1.6.2](docs/download-apk.svg)](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.2/RUNXERA-Music-1.6.2.apk) |
 
-Android ARM64 · [Garmin PRG downloads](#garmin-prg-downloads) · [Release notes](https://github.com/fyrus7/RUNXERA-Music/releases/tag/v1.6.0) · [SHA-256 checksums](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/SHA256SUMS.txt)
+Both editions use the same app ID and signing key. Installing a newer version updates the app in place. Choose **1.6.3** to keep MP3 export when upgrading from 1.6.1. Back up your library before downgrading, as Android may require uninstalling the newer version first.
+
+### Control playback on a non-Music Forerunner
+
+If your watch has Music Controls, pair it with your phone and start playback in either Android edition. On the standard Forerunner 165, press **DOWN** to find the [Music Controls glance](https://www8.garmin.com/manuals/webhelp/GUID-607F08F6-33FC-40BF-9727-84E54043D82D/EN-GB/GUID-D83E3D72-AF28-4388-BECE-AA6E3CB7BE4B.html). Keep the phone connected. No PRG, Player app or PIN is needed for remote control.
+
+### Sync playlists for offline playback on a music-capable watch
+
+On the phone, open **Settings → Garmin Sync → App on your watch**. Match the selection to the music provider you use on the watch.
+
+| App on your watch | PIN | Setup |
+| --- | --- | --- |
+| **RUNXERA Player** from Connect IQ | 4 digits | Select Player on the phone. Stop any active share in RUNXERA Sync first. No separate PRG is needed. |
+| **RUNXERA Music** installed via USB | 6 digits | Default selection. Keep your existing 1.6.0 watch app or [download the PRG for your model](#garmin-prg-downloads). |
+
+Connect both devices to the same trusted Wi-Fi network or hotspot. Select **all playlists you want to keep** and tap **Share playlist**. Open **Sync playlist** on the watch, then enter the IP address and PIN shown on the phone. Successful sync replaces the previous watch selection. Both protocols were checked with simulated transfers. Physical watch tests are pending.
+
+**Export MP3 in Music+** · On Android 10 or later, open **Library → Downloaded → Export MP3**, choose songs you have permission to copy and tap **Save MP3**. Find the copies in `Download/RUNXERA Music`. Originals stay in the app.
+
+### Releases and checksums
+
+| Edition | APK | SHA-256 |
+| --- | --- | --- |
+| [RUNXERA Music+ 1.6.3](https://github.com/fyrus7/RUNXERA-Music/releases/tag/v1.6.3) | [Download APK](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.3/RUNXERA-Music-Plus-1.6.3.apk) | [Verify](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.3/SHA256SUMS.txt) |
+| [RUNXERA Music 1.6.2](https://github.com/fyrus7/RUNXERA-Music/releases/tag/v1.6.2) | [Download APK](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.2/RUNXERA-Music-1.6.2.apk) | [Verify](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.2/SHA256SUMS.txt) |
+| [RUNXERA Music+ 1.6.1](https://github.com/fyrus7/RUNXERA-Music/releases/tag/v1.6.1) | [Download APK](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.1/RUNXERA-Music-Plus-1.6.1.apk) | [Verify](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.1/SHA256SUMS.txt) |
+| [RUNXERA Music 1.6.0](https://github.com/fyrus7/RUNXERA-Music/releases/tag/v1.6.0) | [Download APK](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/RUNXERA-Music-1.6.0.apk) | [Verify](https://github.com/fyrus7/RUNXERA-Music/releases/download/v1.6.0/SHA256SUMS.txt) |
+
+Versions 1.6.0 and 1.6.1 sync directly with the RUNXERA Music watch app only.
 
 ## Garmin PRG downloads
 
-Choose the ZIP for your exact model and size. Extract `RXAUDIO.PRG`, copy it to `GARMIN/APPS` over USB, then safely disconnect the watch. Select **RUNXERA Music** under **Music Providers**.
+These ZIPs install the **RUNXERA Music** watch app, version 1.6.0. The same PRG works with both phone editions. Choose the ZIP for your exact model and size. Extract `RXAUDIO.PRG`, copy it to `GARMIN/APPS` over USB, then safely disconnect the watch. Select **RUNXERA Music** under **Music Providers**.
 
-These v1.6.0 builds have not been tested on physical watches. The Forerunner 165 requires the **Music** edition.
+Physical testing of the v1.6.0 PRGs is pending. For offline playback on the Forerunner 165 series, choose the **165 Music** model.
 
 ### Forerunner
 

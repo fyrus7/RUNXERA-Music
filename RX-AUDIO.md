@@ -3,9 +3,9 @@
 ## Main muzik tanpa telefon
 
 1. Gunakan ZIP yang sepadan dengan profil jam. Ikuti [panduan pemasangan](RUNXERA.md). Pada telefon, muat turun lagu yang anda dibenarkan salin dan masukkan ke dalam playlist.
-2. Buka Settings → Garmin Sync. Pilih semua playlist yang hendak disimpan pada jam. Hanya lagu yang selesai dimuat turun disertakan. Had 20 playlist dan 500 lagu unik, mengikut ruang tersedia.
+2. Buka Settings → Garmin Sync. Pada App on your watch, pilih RUNXERA Music (PRG, 6 digit) atau RUNXERA Player (Connect IQ, 4 digit). Jika memilih Player, hentikan perkongsian dalam RUNXERA Sync dahulu. Pilih semua playlist yang hendak disimpan pada jam. Hanya lagu yang selesai dimuat turun disertakan. Had 20 playlist dan 500 lagu unik, mengikut ruang tersedia.
 3. Gunakan Wi-Fi yang sama atau simpan hotspot telefon 2.4 GHz sebagai rangkaian Wi-Fi pada jam. Pilih alamat telefon dan tekan Share playlist. Gunakan rangkaian dipercayai kerana pemindahan HTTP tidak disulitkan. Biarkan skrin ini terbuka.
-4. Pada jam pilih RUNXERA Music → Sync playlist. Masukkan alamat IP dan PIN enam digit. UP dan DOWN menukar digit, START meneruskan dan BACK mengundur. Contohnya 192.168.1.9 dimasukkan sebagai 192.168.001.009. Jika IP sudah betul, tekan START untuk ke PIN.
+4. Pada jam buka aplikasi yang dipilih → Sync playlist. Masukkan alamat IP dan PIN yang dipaparkan pada telefon. UP dan DOWN menukar digit, START meneruskan dan BACK mengundur. Contohnya 192.168.1.9 dimasukkan sebagai 192.168.001.009. Jika IP sudah betul, tekan START untuk ke PIN.
 5. Tunggu pengesahan jam sebelum menekan Stop sharing. Jika ruang tidak cukup, semak Manage Music → Storage. Sambungkan fon telinga Bluetooth terus ke jam untuk playback offline.
 
 Manage Music → Delete Playlist membuang salinan jam. Lagu yang masih digunakan playlist lain dikekalkan. Buang tanda playlist pada telefon jika tidak mahu ia kembali semasa sync seterusnya.

@@ -10,7 +10,8 @@ import org.json.JSONObject;
 
 /** One temporary listener for a PIN-protected selection. */
 public final class NetworkProbe {
-    private static final int PORT = 4519;
+    private static final int MUSIC_PORT = 4519;
+    private static final int PLAYER_PORT = 4521;
     private static final NetworkProbe INSTANCE = new NetworkProbe();
     private ServerSocket listener;
     private volatile long deadline;
@@ -49,7 +50,9 @@ public final class NetworkProbe {
             } catch (Exception ex) {
                 synchronized(this) {
                     if (worker==Thread.currentThread()) {
-                        problem=ex instanceof SocketException ? "Check Wi-Fi and local network access, then refresh." : "Could not prepare music. Check downloads and free space, then retry.";
+                        problem=ex instanceof BindException && batch.playerTarget
+                            ? "Player port in use. Stop sharing in RUNXERA Sync and try again."
+                            : ex instanceof SocketException ? "Check Wi-Fi and local network access, then refresh." : "Could not prepare music. Check downloads and free space, then retry.";
                         worker=null;
                         preparing=null;
                     }
@@ -95,7 +98,8 @@ public final class NetworkProbe {
             JSONObject status = new JSONObject().put("options", options);
             if (preparing!=null) status.put("preparing",preparing);
             if (problem!=null) { status.put("error",problem); problem=null; }
-            if (current!=null) status.put("summary",current.summary);
+            if (current!=null) status.put("summary",current.summary)
+                .put("watchApp",current.playerTarget ? "player" : "music");
             if (listener != null) {
                 status.put("count",count).put("ip",address).put("code",code).put("transfers", transfers)
                     .put("seconds",Math.max(0,TimeUnit.NANOSECONDS.toSeconds(deadline-System.nanoTime())));
@@ -122,13 +126,15 @@ public final class NetworkProbe {
 
     private synchronized void begin(InetAddress ip, int seconds, PlaylistShare batch) throws IOException {
         count = batch.files.size();
-        int base = 100000;
+        // Both providers speak the same playlist protocol. Bind only the selected one.
+        int port = batch.playerTarget ? PLAYER_PORT : MUSIC_PORT;
+        int base = batch.playerTarget ? 1000 : 100000;
         final String challenge = Integer.toString(base + new SecureRandom().nextInt(base*9));
         final ServerSocket server = new ServerSocket();
         try {
             server.setReuseAddress(true);
             for(int attempt=0;;attempt++) {
-                try { server.bind(new InetSocketAddress(ip, PORT), 5); break; }
+                try { server.bind(new InetSocketAddress(ip, port), 5); break; }
                 catch(BindException busy) {
                     if(attempt>=3) throw busy;
                     try { Thread.sleep(80L*(attempt+1)); }

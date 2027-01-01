@@ -25,8 +25,8 @@ the files appear under Download/RUNXERA Music. Offline library files are retaine
 ## Features
 
 - **Search anything**, or paste a playlist link to import it.
-- **A Home built from your listening**: what you played lately, your artists, new releases, and
-  what's popular in the languages you pick.
+- **A Home built from your listening**: what you played lately, your artists, songs picked for
+  you, new releases, and what's popular in the languages you pick.
 - **Likes and playlists stay on your device.** No account, no sign-in.
 - **Downloads** for offline listening, with their lyrics, plus your own music folder.
 - **Synced lyrics**, with the song's video beside them.

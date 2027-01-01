@@ -6,8 +6,10 @@ import {
   getAbout,
   getAlbum,
   getArtist,
+  getArtistPlaylists,
   getCharts,
   getFavouriteArtists,
+  getForYou,
   getImportPreview,
   getLastPlay,
   getLyrics,
@@ -48,7 +50,10 @@ const LIVE = { staleTime: 0 };
 
 export const queries = {
   charts: () => queryOptions({ queryKey: ["charts"], queryFn: getCharts }),
+  forYou: () => queryOptions({ queryKey: ["for-you"], queryFn: getForYou }),
   artist: (id: string) => queryOptions({ queryKey: ["artist", id], queryFn: () => getArtist(id) }),
+  artistPlaylists: (id: string) =>
+    queryOptions({ queryKey: ["artist-playlists", id], queryFn: () => getArtistPlaylists(id) }),
   album: (id: string) => queryOptions({ queryKey: ["album", id], queryFn: () => getAlbum(id) }),
   search: (query: string) =>
     queryOptions({ queryKey: ["search", query], queryFn: () => search(query) }),

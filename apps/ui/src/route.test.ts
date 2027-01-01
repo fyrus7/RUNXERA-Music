@@ -23,7 +23,6 @@ describe("routeUrl and parseUrl", () => {
     [{ name: "stats", range: "month" }, "/stats/month"],
     [{ name: "stats", range: "all" }, "/stats/all"],
     [{ name: "stats", range: 2025 }, "/stats/2025"],
-    [{ name: "settings", section: "garmin" }, "/settings/garmin"],
     [{ name: "settings" }, "/settings"],
     [{ name: "settings", section: "karaoke" }, "/settings/karaoke"],
   ];
@@ -65,6 +64,7 @@ describe("routeUrl and parseUrl", () => {
       "/artist/a/b",
       "/stats/yesterday",
       "/settings/nope",
+      "/settings/garmin",
       "/playlist/%E0",
     ])
       expect(parse(url)).toBeNull();

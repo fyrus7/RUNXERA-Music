@@ -341,10 +341,3 @@ export function Logo() {
     </span>
   );
 }
-
-export const WatchIcon = () => (
-  <Stroke>
-    <rect x="5" y="5" width="14" height="14" rx="5" />
-    <path d="M8 5l1-3h6l1 3M8 19l1 3h6l1-3M12 9v3l2 1" />
-  </Stroke>
-);

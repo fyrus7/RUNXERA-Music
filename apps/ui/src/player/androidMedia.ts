@@ -12,7 +12,7 @@ declare global {
     /** Present inside the Android app. */
     LooptoneAndroid?: {
       exitApp?: () => void;
-      probe?: (action: string, ip: string) => string;
+      exportMp3?: (selection: string) => string;
       shown: () => void;
       update: (json: string) => void;
     };

@@ -20,13 +20,12 @@ export type Route =
   /** No section: the section list on a phone, the first section on a wider screen. */
   | { name: "settings"; section?: SettingsSection };
 
-export type SettingsSection = "general" | "sound" | "karaoke" | "garmin" | "about";
+export type SettingsSection = "general" | "sound" | "karaoke" | "about";
 
 const SETTINGS_SECTIONS: readonly string[] = [
   "general",
   "sound",
   "karaoke",
-  "garmin",
   "about",
 ] satisfies SettingsSection[];
 

@@ -66,70 +66,52 @@ export function GarminSettings() {
     }
   };
   return (
-    <>
-      {ids.size > 500 && (
-        <p role="alert">
-          Only the first 500 unique downloads in Library order will sync. {ids.size - 500}{" "}
-          additional tracks will be excluded.
-        </p>
-      )}
-      {shared.length < selected.length && (
-        <p className="hint">
-          {selected.length - shared.length} selected playlists have no included downloads and will
-          be omitted.
-        </p>
-      )}
-      <section className="sound-section">
-        <h3 className="sound-label">Offline playlists</h3>
-        <p className="hint">
-          Choose up to 20 playlists for a compatible Garmin music watch. Only downloaded songs can
-          sync. Include every playlist you want to keep. A completed sync replaces the selection on
-          the watch.
-        </p>
-        <p className="hint">
-          Deleting music on the watch leaves your phone library unchanged. Uncheck a deleted
-          playlist here to keep it off the watch the next time you sync.
-        </p>
-        {state.status === "loading" && <p className="hint">Loading playlists…</p>}
+    <SmartSync tracks={tracks} playlists={shared}>
+      <section className="sync-playlists">
+        <h3 className="sound-label">Share with your watch</h3>
+        <p>Choose every playlist to keep. Sync replaces the previous selection on your watch.</p>
+        {state.status === "loading" && <p>Loading playlists…</p>}
         {state.status === "error" && (
-          <button type="button" className="ghost-btn" onClick={() => reload()}>
+          <button type="button" onClick={() => reload()}>
             Retry loading playlists
           </button>
         )}
-        {state.status === "ready" &&
-          (state.playlists.length === 0 ? (
-            <p className="hint">Create a playlist in Library to select it here.</p>
-          ) : (
-            <>
-              <p className="hint" aria-live="polite">
-                {selected.length} / 20 playlists selected · {tracks.length} / 500 unique downloads
-              </p>
-              {state.playlists.map((p) => (
-                <label key={p.id} className="settings-row garmin-choice">
-                  <span className="track-text">
-                    <span className="sound-label ellipsis">{p.name}</span>
-                    <span className="hint">{songCount(p.trackIds.length)}</span>
-                  </span>
+        {state.status === "ready" && !state.playlists.length && (
+          <p>Create a playlist in Library and download songs first.</p>
+        )}
+        {state.status === "ready" && state.playlists.length > 0 && (
+          <fieldset className="sync-list" aria-label="Playlists">
+            {state.playlists.map((p) => {
+              const count = p.trackIds.filter((id) => saved.has(id)).length;
+              return (
+                <label key={p.id} className="garmin-choice">
                   <input
                     type="checkbox"
                     disabled={selected.length >= 20 && !chosen.includes(p.id)}
                     checked={chosen.includes(p.id)}
                     onChange={(e) => change(p.id, e.currentTarget.checked)}
                   />
+                  <span className="ellipsis">{p.name}</span>
+                  <span>
+                    {count === p.trackIds.length
+                      ? songCount(count)
+                      : `${count}/${p.trackIds.length} saved`}
+                  </span>
                 </label>
-              ))}
-            </>
-          ))}
-        {failed && <p role="alert">Could not save your selection. Check device storage.</p>}
+              );
+            })}
+          </fieldset>
+        )}
+        {ids.size > 500 && (
+          <p role="alert">
+            Only the first 500 unique downloads will sync. {ids.size - 500} omitted.
+          </p>
+        )}
+        {shared.length < selected.length && (
+          <p role="status">Playlists without included downloads will be skipped.</p>
+        )}
+        {failed && <p role="alert">Could not save your selection. Check phone storage.</p>}
       </section>
-      <SmartSync tracks={tracks} playlists={shared} />
-      <section className="sound-section">
-        <h3 className="sound-label">Control Phone</h3>
-        <p className="hint">
-          Start music on your phone and open Music Controls on your paired watch. If prompted,
-          select Control Phone. This also works on watches with phone controls only.
-        </p>
-      </section>
-    </>
+    </SmartSync>
   );
 }
